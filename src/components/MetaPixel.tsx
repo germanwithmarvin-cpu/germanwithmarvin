@@ -5,8 +5,11 @@ import { useEffect } from "react";
 // Meta- (Facebook/Instagram) Pixel. Lädt NUR nach ausdrücklicher Einwilligung
 // (Cookie-Banner „Accept") und nur, wenn NEXT_PUBLIC_META_PIXEL_ID gesetzt ist.
 // Ohne Zustimmung wird der Pixel gar nicht erst geladen (DSGVO, EU-Publikum).
-// Hinweis: NEXT_PUBLIC_*-Variablen werden beim Build eingebacken — nach dem
-// Setzen in Vercel einen frischen Build auslösen (nicht nur aus dem Cache).
+// Hinweis: NEXT_PUBLIC_*-Variablen werden beim Build eingebacken (DefinePlugin).
+// Eine Env-Wertänderung allein invalidiert den Vercel-Build-Cache NICHT — ein
+// Redeploy "mit Cache" liefert dann das alte (leere) Modul erneut aus. Nach dem
+// Setzen in Vercel also einen Build OHNE Cache auslösen, oder diese Datei ändern
+// (neuer Datei-Hash = Cache-Miss = frisches Einbacken der aktuellen ID).
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const CONSENT_KEY = "gs_consent_v1";
 
