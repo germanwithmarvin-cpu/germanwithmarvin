@@ -78,7 +78,7 @@ export function discountPriceLabel(): string {
 
 // Preise sind netto; Stripe schlägt an der Kasse standortabhängig Steuer (VAT/
 // Sales Tax) auf. Kurzer, rechtssicherer Hinweis überall an den Preisen.
-export const TAX_NOTE = "plus applicable tax";
+export const TAX_NOTE = "net — VAT/sales tax added at checkout based on your country";
 export const TAX_NOTE_LONG =
   "Prices shown exclude tax. Applicable VAT/sales tax is added at checkout based on your location.";
 
@@ -105,4 +105,56 @@ export function lessonMonthlyPrice(hours: number): number {
 // z. B. "$236.00" oder "$448.40".
 export function lessonPriceLabel(hours: number): string {
   return `$${lessonMonthlyPrice(hours).toFixed(2)}`;
+}
+
+// ---- B1-Gruppenkurs (Live) + Probestunde -----------------------------------
+// Live-Gruppenkurs zur B1-Prüfungsvorbereitung. Einmalzahlung in EUR über Stripe
+// (Managed Payments / Merchant of Record – Stripe führt die USt ab). ALLE Werte
+// hier zentral und vorläufig: jederzeit OHNE Code-Änderung anpassbar.
+// Du legst in Stripe EINEN EUR-Einmalpreis (290 €) an und trägst die Price-ID
+// unten bei stripePriceId ein.
+export const GROUP_COURSE = {
+  slug: "b1-exam-prep",
+  name: "B1 Exam Prep – Live Group Course",
+  stripePriceId: "price_1UfFXhEsa6rPVhI2iJonB4ya",  // 290 € (einmalig)
+  founderPriceId: "",       // ungenutzt – kein reduzierter Preis aktiv
+  priceEur: 290,
+  founderPriceEur: 290,     // ungenutzt, solange founderActive = false
+  founderActive: false,     // kein Gründer-/Reduziertpreis – es gilt immer priceEur
+  currency: "EUR",
+  weeks: 8,
+  sessionsPerWeek: 2,
+  totalSessions: 16,
+  durationMin: 50,
+  minSeats: 4,              // darunter findet die Runde nicht statt (Geld zurück)
+  maxSeats: 10,
+  days: ["Sat", "Sun"] as const,
+  time: "10:00",            // Startzeit (lokale Zeit in `timezone`)
+  endTime: "10:50",
+  timezone: "Europe/Berlin",
+  startDate: "2027-01-16",  // ISO-Datum, Samstag
+  appAccessDays: 70,        // Kurskauf schaltet zusätzlich das Selbstlern-Abo so viele Tage frei (8 Wochen + Puffer)
+  meetLink: "",             // wiederkehrender Google-Meet-Link (du trägst ihn ein – Workspace-Abo vorhanden)
+};
+
+// Kostenlose Live-Probestunde (Gruppen-Schnupperstunde) zur FESTEN Zeit.
+export const PROBESTUNDE = {
+  weekday: "Sun",           // fester Wochentag
+  time: "10:00",            // feste Uhrzeit (lokale Zeit in `timezone`)
+  durationMin: 45,
+  timezone: "Europe/Berlin",
+  meetLink: "",             // Google-Meet-Link der Probestunde (du trägst ihn ein)
+};
+
+// EUR-Preis hübsch, z. B. "€250" / "€199".
+export function eurLabel(amount: number): string {
+  return `€${amount % 1 === 0 ? amount : amount.toFixed(2)}`;
+}
+
+// Aktuell gültiger Kurspreis + passende Stripe-Price-ID (Gründerpreis, solange aktiv).
+export function groupCoursePrice(): number {
+  return GROUP_COURSE.founderActive ? GROUP_COURSE.founderPriceEur : GROUP_COURSE.priceEur;
+}
+export function groupCoursePriceId(): string {
+  return GROUP_COURSE.founderActive ? GROUP_COURSE.founderPriceId : GROUP_COURSE.stripePriceId;
 }
