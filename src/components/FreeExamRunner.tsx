@@ -130,7 +130,12 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
   // ---- Chrome ----
   const shell = (inner: ReactNode) => <div className="max-w-3xl mx-auto px-6 py-10">{inner}</div>;
 
-  if (phase === "loading") return shell(<p className="text-[#8A3030]/70">Loading…</p>);
+  if (phase === "loading") return shell(
+    <div className="text-center py-10 space-y-2">
+      <div className="text-3xl">📝</div>
+      <p className="text-[#8A3030]/70">{emailGate ? "Preparing your free B1 exam…" : "Loading…"}</p>
+    </div>,
+  );
 
   if (phase === "coming") return shell(
     <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/30 p-8 text-center space-y-3">
@@ -146,15 +151,15 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
   if (phase === "intro") return shell(
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <span className="inline-block text-xs tracking-[0.3em] text-[#E3A12F] uppercase font-semibold">Free {p.level} practice exam</span>
-        <h1 className="text-3xl font-bold text-[#8A3030]">{p.title}</h1>
-        {p.subtitle && <p className="text-[#3B2922]/80">{p.subtitle}</p>}
+        <span className="inline-block text-xs tracking-[0.3em] text-[#E3A12F] uppercase font-semibold">{emailGate ? B1_COPY.test.introEyebrow : `Free ${p.level} practice exam`}</span>
+        <h1 className="text-3xl font-bold text-[#8A3030]">{emailGate ? B1_COPY.test.introH1 : p.title}</h1>
+        {(emailGate ? B1_COPY.test.introSub : p.subtitle) && <p className="text-[#3B2922]/80">{emailGate ? B1_COPY.test.introSub : p.subtitle}</p>}
       </div>
       <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/30 p-6 space-y-2">
         {full!.sections.map(({ section, items }) => (
           <div key={section.id} className="flex items-center justify-between rounded-xl bg-[#FFF8E6] px-4 py-2.5 text-sm">
             <span className="font-semibold text-[#8A3030]">{MOD[section.module]}</span>
-            <span className="text-[#3B2922]/70">{section.timeMinutes} min · {items.filter((i) => ["choice", "gap", "writing"].includes(i.kind)).length} Aufgaben</span>
+            <span className="text-[#3B2922]/70">{(() => { const n = items.filter((i) => ["choice", "gap", "writing"].includes(i.kind)).length; return `${section.timeMinutes} min · ${n} task${n === 1 ? "" : "s"}`; })()}</span>
           </div>
         ))}
         <p className="text-xs text-[#3B2922]/70 pt-1">
