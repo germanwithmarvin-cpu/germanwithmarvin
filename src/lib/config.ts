@@ -115,25 +115,26 @@ export function lessonPriceLabel(hours: number): string {
 // unten bei stripePriceId ein.
 export const GROUP_COURSE = {
   slug: "b1-exam-prep",
-  name: "B1 Exam Prep – Live Group Course",
+  name: "B1 Weekend Course",
   stripePriceId: "price_1UfFXhEsa6rPVhI2iJonB4ya",  // 290 € (einmalig)
   founderPriceId: "",       // ungenutzt – kein reduzierter Preis aktiv
   priceEur: 290,
   founderPriceEur: 290,     // ungenutzt, solange founderActive = false
   founderActive: false,     // kein Gründer-/Reduziertpreis – es gilt immer priceEur
   currency: "EUR",
-  weeks: 8,
+  weeks: 6,
   sessionsPerWeek: 2,
-  totalSessions: 16,
-  durationMin: 50,
+  totalSessions: 12,
+  durationMin: 50,          // 50 Min pro Session
   minSeats: 4,              // darunter findet die Runde nicht statt (Geld zurück)
   maxSeats: 10,
-  days: ["Sat", "Sun"] as const,
-  time: "10:00",            // Startzeit (lokale Zeit in `timezone`)
-  endTime: "10:50",
+  days: ["Sat", "Sun"] as const,  // Wochenend-Kurs (Samstag + Sonntag)
+  time: "09:00",            // Startzeit (lokale Zeit in `timezone`)
+  endTime: "09:50",
   timezone: "Europe/Berlin",
-  startDate: "2027-01-16",  // ISO-Datum, Samstag
-  appAccessDays: 70,        // Kurskauf schaltet zusätzlich das Selbstlern-Abo so viele Tage frei (8 Wochen + Puffer)
+  startDate: "2027-01-09",  // ISO-Datum, Samstag – erster Termin
+  appAccessDays: 70,        // Kurskauf schaltet zusätzlich das Selbstlern-Abo so viele Tage frei
+  joinActive: false,        // Join-Button im Kursbereich erst aktiv, wenn true UND meetLink gesetzt
   meetLink: "",             // wiederkehrender Google-Meet-Link (du trägst ihn ein – Workspace-Abo vorhanden)
 };
 
@@ -157,4 +158,9 @@ export function groupCoursePrice(): number {
 }
 export function groupCoursePriceId(): string {
   return GROUP_COURSE.founderActive ? GROUP_COURSE.founderPriceId : GROUP_COURSE.stripePriceId;
+}
+
+// ~Preis pro Live-Session (für die "so viel sparst du"-Anzeige): 290 € / 12 ≈ 24 €.
+export function groupCoursePerSession(): number {
+  return Math.round(groupCoursePrice() / GROUP_COURSE.totalSessions);
 }

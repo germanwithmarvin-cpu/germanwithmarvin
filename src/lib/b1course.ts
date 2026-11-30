@@ -42,17 +42,17 @@ export const B1_COPY = {
 
   // ---- /b1-course : Kursseite ------------------------------------------------
   course: {
-    metaTitle: "B1 Exam Prep — Live Group Course",
+    metaTitle: "B1 Weekend Course — Live B1 Exam Prep",
     metaDescription:
-      "An 8-week live group course to prepare for the German B1 exam (Goethe/telc) for Einbürgerung and residence permit.",
-    eyebrow: "Live group course",
+      "A 6-week live weekend course (Saturdays & Sundays) to prepare for the German B1 exam (Goethe/telc) for Einbürgerung and residence permit.",
+    eyebrow: "Live weekend course",
     h1: "Pass your B1 German exam",
-    h1accent: "with a clear 8-week plan",
+    h1accent: "with a clear 6-week weekend plan",
     sub: "Taught by Marvin himself, built for the B1 exam you need for Einbürgerung or a residence permit — and far more personal than a normal group course.",
     // Nutzenversprechen
     benefitsHeading: "What you get",
     benefits: [
-      "Live online classes taught by Marvin himself — 16 sessions over 8 weeks (2 per week, 50 min).",
+      "Live online classes taught by Marvin himself — 12 sessions over 6 weekends (Saturdays & Sundays, 50 min each).",
       "The complete self-study app included free for the whole course (normally $29/month).",
       "Real practice for your Goethe or telc B1 exam: reading, listening, writing and speaking.",
       "A small group of max 10 people, so everyone gets real attention.",
@@ -70,7 +70,7 @@ export const B1_COPY = {
     ],
     // Komplette App gratis dabei
     includedHeading: "Your complete learning platform — included free",
-    includedIntro: "For all 8 weeks of the course, you also get the complete self-study app for free (normally $29/month).",
+    includedIntro: "For the whole course, you also get the complete self-study app for free (normally $29/month).",
     includedItems: [
       "All video lessons, A1 to B2",
       "Interactive exercises after every lesson",
@@ -90,15 +90,15 @@ export const B1_COPY = {
       "You want a clear plan and a real teacher, not only an app.",
     ],
     // Ablauf
-    outlineHeading: "The 8 weeks",
+    outlineHeading: "The plan — 6 weekends",
     outline: [
-      "Weeks 1–2: The exam format + reading and listening basics",
-      "Weeks 3–4: Writing — letters and emails that pass",
-      "Weeks 5–6: Speaking — talk about yourself and react naturally",
-      "Weeks 7–8: Full mock exams + your weak points",
+      "Weekends 1–2: The exam format + reading and listening basics",
+      "Weekend 3: Writing — letters and emails that pass",
+      "Weekend 4: Speaking — talk about yourself and react naturally",
+      "Weekends 5–6: Full mock exams + your weak points",
     ],
     scheduleHeading: "When we meet",
-    scheduleNote: "Two live sessions per week. All times below are shown in your time zone and in German time.",
+    scheduleNote: "Two live sessions every weekend — Saturday and Sunday. All times below are shown in your time zone and in German time.",
     priceHeading: "Price",
     priceFounderNote: "Founder price for the first group.",
     moneyBackNote: "If fewer than the minimum number of people join, the course does not start and you get your money back.",
@@ -125,7 +125,7 @@ export const B1_COPY = {
       },
       {
         q: "Is the learning app really included?",
-        a: "Yes. For the 8 weeks of the course you get full, free access to the whole self-study app (normally $29/month) — videos, the flashcard trainer, stories, grammar and the exam trainer.",
+        a: "Yes. For the whole course you get full, free access to the whole self-study app (normally $29/month) — videos, the flashcard trainer, stories, grammar and the exam trainer.",
       },
       {
         q: "What if too few people join?",
@@ -161,16 +161,16 @@ export const B1_COPY = {
 
   // ---- Startseiten-Abschnitt -------------------------------------------------
   home: {
-    eyebrow: "New: live group course",
-    h1: "B1 Exam Prep — live, in a small group",
-    sub: "Need B1 for Einbürgerung or a residence permit? Join an 8-week live course with Marvin.",
+    eyebrow: "New: live weekend course",
+    h1: "B1 Weekend Course — live, in a small group",
+    sub: "Need B1 for Einbürgerung or a residence permit? Join a 6-week live weekend course with Marvin.",
     // Startseiten-Weiche (zwei klare Wege)
     forkHeading: "Two ways to learn German",
     forkSub: "Start on your own in the app, or join Marvin's live B1 course. Pick the one that fits you.",
     selfPacedTitle: "Start today, learn at your pace",
     selfPacedText: "Get the full app and learn whenever you want — videos, exercises, flashcards and more. 5 days free, no credit card, cancel anytime. From $19/month.",
-    courseTitle: "Live B1 course with Marvin",
-    courseText: "An 8-week live course for your Einbürgerung or residence B1 exam, taught by Marvin himself in a small group. Your own homework, personal feedback, and the full app included free.",
+    courseTitle: "Live B1 weekend course with Marvin",
+    courseText: "A 6-week live weekend course (Saturdays & Sundays) for your Einbürgerung or residence B1 exam, taught by Marvin himself in a small group. Your own homework, personal feedback, and the full app included free.",
     courseCta: "See the course",
     testCta: "Try the free B1 test",
     // Dezentes E-Mail-Formular
