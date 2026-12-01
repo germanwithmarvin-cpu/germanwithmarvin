@@ -7,14 +7,22 @@ import CourseBuyButton from "@/components/CourseBuyButton";
 import CourseScheduleDisplay from "@/components/CourseScheduleDisplay";
 import ProbestundeForm from "@/components/ProbestundeForm";
 import B1CourseTracker from "@/components/B1CourseTracker";
+import VideoPlayer from "@/components/VideoPlayer";
 import { createClient } from "@/lib/supabase/server";
 import { GROUP_COURSE, groupCoursePrice, eurLabel, SITE } from "@/lib/config";
 import { B1_COPY } from "@/lib/b1course";
-import { PREPLY_BADGES } from "@/lib/landing";
+import { PREPLY_BADGES, SHOTS } from "@/lib/landing";
 import { PREPLY_STATS, REVIEWS } from "@/lib/reviews";
 
 const BASE = "https://www.germanwithmarvin.com";
 const c = B1_COPY.course;
+
+// Icons passend zur Reihenfolge der Copy — rein visuell, macht die Textwände scannbar.
+const BENEFIT_ICONS = ["🎥", "📱", "🎯", "👥", "✍️"];
+const PLAN_ICONS = ["📘", "✍️", "🗣️", "🏁"];
+const COURSE_DAYS = GROUP_COURSE.days
+  .map((d) => ({ Sat: "Sat", Sun: "Sun", Mon: "Mon", Tue: "Tue", Wed: "Wed", Thu: "Thu", Fri: "Fri" }[d] ?? d))
+  .join(" & ");
 
 export const metadata: Metadata = {
   title: `${c.metaTitle} — German with Marvin`,
@@ -66,19 +74,35 @@ export default async function B1CoursePage() {
             ))}
           </div>
           <div className="text-sm text-[#3B2922]/70"><Stars /> {PREPLY_STATS.rating} · {PREPLY_STATS.lessons.toLocaleString()} lessons taught · students in {PREPLY_STATS.countries} countries · verified on Preply</div>
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
+            {[`📅 ${GROUP_COURSE.weeks} weekends`, `🎥 ${GROUP_COURSE.totalSessions} live sessions`, `🕘 ${COURSE_DAYS} · ${GROUP_COURSE.time}`, `👥 Max ${GROUP_COURSE.maxSeats}`, `💶 ${eurLabel(price)}`].map((s) => (
+              <span key={s} className="text-sm bg-white/70 border border-[#E3A12F]/40 rounded-full px-3 py-1 text-[#8A3030] font-medium">{s}</span>
+            ))}
+          </div>
           <div className="pt-2">
             <Link href="#book" className="inline-block px-8 py-4 rounded-xl bg-[#8A3030] text-white font-bold text-lg hover:brightness-110">{c.bookButton} →</Link>
             {showSeats && <div className="text-sm text-[#8A3030] font-semibold mt-2">Only {seatsLeft} {c.seatsLeft}</div>}
           </div>
         </section>
 
+        {/* Intro-Video — zeigt Marvin direkt, statt nur Text */}
+        <section className="max-w-2xl mx-auto px-6 pb-10">
+          <VideoPlayer videoId={SITE.introVideoId} title="Meet Marvin — how the weekend course works" />
+          <p className="text-center text-xs text-[#3B2922]/55 py-2">See how Marvin teaches · 2 min</p>
+        </section>
+
         {/* Benefits */}
         <section className="bg-[#F7DEAD]">
           <div className="max-w-3xl mx-auto px-6 py-12 space-y-5">
             <h2 className="text-2xl font-bold text-[#8A3030] text-center">{c.benefitsHeading}</h2>
-            <ul className="space-y-2">
-              {c.benefits.map((b) => <li key={b} className="flex gap-3 items-start"><span className="text-[#2e7d4f] font-bold mt-0.5">✓</span><span>{b}</span></li>)}
-            </ul>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {c.benefits.map((b, i) => (
+                <div key={b} className="flex gap-3 items-start rounded-2xl bg-white/70 border border-[#E3A12F]/25 p-4">
+                  <span className="text-2xl shrink-0 leading-none">{BENEFIT_ICONS[i] ?? "✓"}</span>
+                  <span className="text-sm">{b}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -109,6 +133,11 @@ export default async function B1CoursePage() {
                 ))}
               </ul>
             </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {SHOTS.slice(0, 3).map((s) => (
+                <img key={s.src} src={s.src} alt={s.alt} loading="lazy" className="rounded-xl border border-[#E3A12F]/25 w-full aspect-[3/4] object-cover bg-white" />
+              ))}
+            </div>
             <p className="text-center text-sm text-[#3B2922]/70">{c.includedNote}</p>
           </div>
         </section>
@@ -127,8 +156,8 @@ export default async function B1CoursePage() {
             <h2 className="text-2xl font-bold text-[#8A3030] text-center">{c.outlineHeading}</h2>
             <div className="space-y-2">
               {c.outline.map((o, i) => (
-                <div key={o} className="flex gap-3 items-start rounded-xl bg-white/70 px-4 py-3">
-                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-[#8A3030] text-white text-sm font-bold shrink-0">{i + 1}</span>
+                <div key={o} className="flex gap-3 items-center rounded-xl bg-white/70 px-4 py-3.5">
+                  <span className="grid place-items-center w-11 h-11 rounded-xl bg-[#8A3030]/10 text-2xl shrink-0">{PLAN_ICONS[i] ?? i + 1}</span>
                   <span>{o}</span>
                 </div>
               ))}
