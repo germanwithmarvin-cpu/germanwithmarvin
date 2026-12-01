@@ -99,6 +99,15 @@ export const B1_COPY = {
     ],
     scheduleHeading: "When we meet",
     scheduleNote: "Two live sessions every weekend — Saturday and Sunday. All times below are shown in your time zone and in German time.",
+    // So läuft ein Wochenende ab (konkreter Rhythmus — macht greifbar, was passiert)
+    weekendHeading: "How a weekend works",
+    weekendIntro: "Two live sessions each weekend — with your own practice and personal feedback around them.",
+    weekendFlow: [
+      { icon: "🎥", title: "Saturday · live class", text: "Marvin teaches the weekend's focus and you practise it together, live." },
+      { icon: "✍️", title: "Your own homework", text: "You get a task chosen for what you personally need — not one fixed task for everyone." },
+      { icon: "🗣️", title: "Sunday · live class", text: "You apply it: speak, react and ask your own questions." },
+      { icon: "✅", title: "Personal feedback", text: "Marvin writes you feedback on how you're doing and what to practise next." },
+    ],
     priceHeading: "Price",
     priceFounderNote: "Founder price for the first group.",
     moneyBackNote: "If fewer than the minimum number of people join, the course does not start and you get your money back.",

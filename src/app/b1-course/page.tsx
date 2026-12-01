@@ -165,6 +165,25 @@ export default async function B1CoursePage() {
           </div>
         </section>
 
+        {/* So läuft ein Wochenende ab */}
+        <section className="max-w-3xl mx-auto px-6 py-12 space-y-5">
+          <div className="text-center space-y-2">
+            <h2 className="text-2xl font-bold text-[#8A3030]">{c.weekendHeading}</h2>
+            <p className="text-[#3B2922]/80 text-sm">{c.weekendIntro}</p>
+          </div>
+          <ol className="space-y-3">
+            {c.weekendFlow.map((s) => (
+              <li key={s.title} className="flex gap-4 items-start rounded-2xl bg-white/70 border border-[#E3A12F]/25 p-4">
+                <span className="grid place-items-center w-12 h-12 rounded-xl bg-[#8A3030]/10 text-2xl shrink-0">{s.icon}</span>
+                <div>
+                  <div className="font-bold text-[#8A3030]">{s.title}</div>
+                  <p className="text-sm text-[#3B2922]/80 mt-0.5">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         {/* Schedule */}
         <section className="max-w-3xl mx-auto px-6 py-12 space-y-4">
           <h2 className="text-2xl font-bold text-[#8A3030] text-center">{c.scheduleHeading}</h2>
