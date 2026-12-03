@@ -40,6 +40,25 @@ export const B1_COPY = {
     resultTrialLessonCta: "Join a free live trial lesson",
   },
 
+  // ---- /b1-test : kurzer B1-Einstufungs-Check (Ad-Landing, geringe Hürde) -----
+  // Bewusst kurz, damit Kalt-Traffic nicht abspringt. Reuse: gate*/resultCourseCta/
+  // resultTrialLessonCta aus `test` oben. Die volle Mock-Prüfung liegt auf /free-exam.
+  levelCheck: {
+    introEyebrow: "Free B1 level check",
+    introH1: "How close are you to B1?",
+    introSub:
+      "8 quick questions — about 3 minutes. See where you stand for your Einbürgerung or residence permit.",
+    introStart: "Start the check",
+    introNote: "No account needed. 100% free.",
+    gradingLabel: "Checking your answers…",
+    resultEyebrow: "Your B1 level check",
+    resultScorePrefix: "You got",
+    resultHigh: "Strong — you are close to B1 level. With focused practice you can pass the exam.",
+    resultMid: "You are on your way to B1. A clear plan closes the gap faster than studying alone.",
+    resultLow: "You are not at B1 yet — and that is completely normal. The right practice gets you there.",
+    fullMockCta: "See the full B1 mock exam",
+  },
+
   // ---- /b1-course : Kursseite ------------------------------------------------
   course: {
     metaTitle: "B1 Weekend Course — Live B1 Exam Prep",
