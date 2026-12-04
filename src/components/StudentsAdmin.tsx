@@ -284,7 +284,18 @@ export default function StudentsAdmin() {
               </div>
             </button>
 
-            {open && <StudentDetail student={s} lessons={lessons} onConversationRead={refreshUnread} />}
+            {open && (
+              <StudentDetail
+                student={s}
+                lessons={lessons}
+                onConversationRead={refreshUnread}
+                onDeleted={(id) => {
+                  setStudents((prev) => (prev ? prev.filter((x) => x.studentId !== id) : prev));
+                  setOpenId(null);
+                  setSyncMsg("Account deleted.");
+                }}
+              />
+            )}
           </div>
         );
       })}
@@ -292,7 +303,7 @@ export default function StudentsAdmin() {
   );
 }
 
-function StudentDetail({ student, lessons, onConversationRead }: { student: StudentOverview; lessons: Lesson[]; onConversationRead: () => void }) {
+function StudentDetail({ student, lessons, onConversationRead, onDeleted }: { student: StudentOverview; lessons: Lesson[]; onConversationRead: () => void; onDeleted: (studentId: string) => void }) {
   const [lessonIds, setLessonIds] = useState<string[] | null>(null);
   const [cards, setCards] = useState<CardsByLevel[] | null>(null);
   const [codeCopied, setCodeCopied] = useState(false);
@@ -401,6 +412,92 @@ function StudentDetail({ student, lessons, onConversationRead }: { student: Stud
           )}
         </div>
       </div>
+
+      {/* Gefahrenzone: Konto endgültig löschen (nur Lehrer, serverseitig abgesichert) */}
+      <DangerZone student={student} onDeleted={onDeleted} />
+    </div>
+  );
+}
+
+// Konto endgültig löschen. Tippe-die-E-Mail-Bestätigung; bei aktivem Abo gesperrt
+// (Löschen stoppt die Stripe-Abrechnung nicht). Der Server prüft alles noch einmal.
+function DangerZone({ student, onDeleted }: { student: StudentOverview; onDeleted: (studentId: string) => void }) {
+  const [armed, setArmed] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const subscribed = isSubscribed(student);
+  const email = (student.email || "").trim();
+  const canDelete = email.length > 0 && confirmText.trim().toLowerCase() === email.toLowerCase();
+
+  async function doDelete() {
+    if (!canDelete || busy) return;
+    setBusy(true); setErr(null);
+    try {
+      const res = await fetch("/api/admin/delete-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: student.studentId, confirmEmail: confirmText.trim() }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(j.error || "Delete failed."); setBusy(false); return; }
+      onDeleted(student.studentId);
+    } catch {
+      setErr("Delete failed — network error.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg p-3 space-y-2" style={{ background: "var(--bordeaux-deep)" }}>
+      <span className="text-[11px] uppercase tracking-wide font-semibold" style={{ color: "var(--red-accent)" }}>Danger zone</span>
+
+      {subscribed ? (
+        <p className="text-xs" style={{ color: "var(--gold-bright)" }}>
+          This student has an active subscription. Deleting the account does <strong>not</strong> stop Stripe billing —
+          cancel the subscription first, then you can delete.
+        </p>
+      ) : !armed ? (
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-xs text-cream-dim">Permanently delete this account and all its data. This cannot be undone.</p>
+          <button
+            onClick={() => { setArmed(true); setErr(null); }}
+            className="btn-outline px-3 py-1.5 text-sm shrink-0"
+            style={{ color: "var(--red-accent)", borderColor: "var(--red-accent)" }}
+          >
+            🗑️ Delete account
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-xs text-cream-dim">
+            This deletes the account, progress, bookings and messages — permanently. To confirm, type the email{" "}
+            <span className="text-cream font-mono break-all">{email}</span> below.
+          </p>
+          <input
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+            placeholder="Type the email to confirm"
+            autoComplete="off"
+            className="w-full rounded-lg bg-bordeaux-deep/60 border border-gold/25 px-3 py-2 text-sm outline-none focus:border-gold"
+          />
+          {err && <p className="text-xs" style={{ color: "var(--red-accent)" }}>{err}</p>}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={doDelete}
+              disabled={!canDelete || busy}
+              className="px-4 py-2 text-sm rounded-lg font-semibold disabled:opacity-40"
+              style={{ background: "var(--red-accent)", color: "var(--cream)" }}
+            >
+              {busy ? "Deleting…" : "Delete permanently"}
+            </button>
+            <button onClick={() => { setArmed(false); setConfirmText(""); setErr(null); }} disabled={busy} className="btn-outline px-3 py-2 text-sm">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
