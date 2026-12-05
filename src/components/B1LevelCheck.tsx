@@ -6,6 +6,7 @@ import { B1_LEVEL_CHECK } from "@/lib/b1LevelCheck";
 import { B1_COPY } from "@/lib/b1course";
 import { PREPLY_STATS, REVIEWS } from "@/lib/reviews";
 import { PREPLY_BADGES } from "@/lib/landing";
+import { SITE } from "@/lib/config";
 
 // Kurzer, hürdenarmer B1-Einstufungs-Check für die Ad-Landing (/b1-test).
 // Eine Frage pro Screen, Fortschrittsbalken, KEINE Uhr, Auto-Weiter beim Tippen.
@@ -19,8 +20,13 @@ const TOTAL = B1_LEVEL_CHECK.length;
 const C = B1_COPY.levelCheck;
 const G = B1_COPY.test; // Gate- + Result-CTA-Texte wiederverwenden
 
-// Echte Prüfungs-Review (Ivan, B2) — stärkster Vertrauensanker am E-Mail-Gate.
-const EXAM_REVIEW = REVIEWS.find((r) => r.name === "Ivan");
+// Kuratierte, ECHTE Preply-Bewertungen fürs E-Mail-Gate (Vertrauen genau im
+// Moment der E-Mail-Eingabe). Reihenfolge: Prüfungs-/Zertifikatsbeleg zuerst
+// (Ivan, B2), dann gemischt. NUR echte Namen aus reviews.ts — nichts erfinden.
+const GATE_REVIEW_NAMES = ["Ivan", "Nik", "Beatrice", "Karolina", "Veronika", "Sama", "Tânia"];
+const GATE_REVIEWS = GATE_REVIEW_NAMES
+  .map((n) => REVIEWS.find((r) => r.name === n))
+  .filter((r): r is (typeof REVIEWS)[number] => Boolean(r));
 
 // Vertrauens-Karte: echtes Foto + echte Preply-Zahlen/Badges. `compact` lässt
 // Badges + Blurb weg (kompakte Variante fürs E-Mail-Gate).
@@ -52,14 +58,30 @@ function TeacherTrust({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function ExamReviewCard() {
-  if (!EXAM_REVIEW) return null;
+// Bewertungs-Wand: Aggregat + verifizierbarer Preply-Link als Vertrauensanker,
+// darunter die kuratierten Einzelbewertungen (eine Spalte, mobil-first).
+function ReviewsWall() {
+  if (GATE_REVIEWS.length === 0) return null;
   return (
-    <div className="rounded-xl bg-[#FFF1D2]/70 border border-[#E3A12F]/25 p-4 text-left">
-      <div className="text-[#E3A12F] text-sm">★★★★★</div>
-      <p className="text-sm text-[#3B2922]/85 italic mt-1">&ldquo;{EXAM_REVIEW.text}&rdquo;</p>
-      <div className="text-xs text-[#3B2922]/60 mt-1">— {EXAM_REVIEW.name}, {EXAM_REVIEW.date} · on Preply</div>
-    </div>
+    <section className="space-y-3">
+      <div className="text-center space-y-1">
+        <span className="inline-block text-xs tracking-[0.25em] text-[#E3A12F] uppercase font-semibold">What students say</span>
+        <div className="text-[#E3A12F] text-base leading-none">★★★★★</div>
+        <p className="text-xs text-[#3B2922]/75">
+          <b className="text-[#3B2922]">{PREPLY_STATS.rating}</b> · {PREPLY_STATS.reviews} reviews · {PREPLY_STATS.lessons.toLocaleString("en-US")}+ lessons ·{" "}
+          <a href={SITE.preplyUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[#8A3030]">verified on Preply</a>
+        </p>
+      </div>
+      <div className="grid gap-2.5">
+        {GATE_REVIEWS.map((r) => (
+          <figure key={`${r.name}-${r.date}`} className="rounded-xl bg-[#FFF1D2]/70 border border-[#E3A12F]/25 p-4 text-left">
+            <div className="text-[#E3A12F] text-xs">★★★★★</div>
+            <blockquote className="text-sm text-[#3B2922]/85 italic mt-1">&ldquo;{r.text}&rdquo;</blockquote>
+            <figcaption className="text-xs text-[#3B2922]/60 mt-1">— {r.name}, {r.date} · on Preply</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -194,7 +216,7 @@ export default function B1LevelCheck() {
         <p className="text-center text-[11px] text-[#3B2922]/55">{G.gatePrivacyPrefix} <Link href="/datenschutz" className="underline">{G.gatePrivacyLink}</Link>.</p>
       </div>
       <TeacherTrust compact />
-      <ExamReviewCard />
+      <ReviewsWall />
     </div>,
   );
 
