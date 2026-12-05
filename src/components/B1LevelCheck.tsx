@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { B1_LEVEL_CHECK } from "@/lib/b1LevelCheck";
 import { B1_COPY } from "@/lib/b1course";
+import { PREPLY_STATS, REVIEWS } from "@/lib/reviews";
+import { PREPLY_BADGES } from "@/lib/landing";
 
 // Kurzer, hürdenarmer B1-Einstufungs-Check für die Ad-Landing (/b1-test).
 // Eine Frage pro Screen, Fortschrittsbalken, KEINE Uhr, Auto-Weiter beim Tippen.
@@ -16,6 +18,50 @@ type Phase = "intro" | "running" | "grading" | "gate" | "result";
 const TOTAL = B1_LEVEL_CHECK.length;
 const C = B1_COPY.levelCheck;
 const G = B1_COPY.test; // Gate- + Result-CTA-Texte wiederverwenden
+
+// Echte Prüfungs-Review (Ivan, B2) — stärkster Vertrauensanker am E-Mail-Gate.
+const EXAM_REVIEW = REVIEWS.find((r) => r.name === "Ivan");
+
+// Vertrauens-Karte: echtes Foto + echte Preply-Zahlen/Badges. `compact` lässt
+// Badges + Blurb weg (kompakte Variante fürs E-Mail-Gate).
+function TeacherTrust({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/30 p-4 text-left">
+      <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/teachers/marvin.jpg" alt="Marvin Graf" className="w-14 h-14 rounded-full object-cover border-2 border-[#E3A12F]/50 shrink-0" />
+        <div className="min-w-0">
+          <div className="font-bold text-[#8A3030] leading-tight">Marvin Graf</div>
+          <div className="text-xs text-[#3B2922]/70">{C.introTrustRole}</div>
+          <div className="text-xs text-[#3B2922]/80 mt-0.5">
+            <span className="text-[#E3A12F]">★★★★★</span> <b className="text-[#3B2922]">{PREPLY_STATS.rating}</b> · {PREPLY_STATS.reviews} reviews · {PREPLY_STATS.lessons.toLocaleString("en-US")}+ lessons <span className="text-[#3B2922]/55">(on Preply)</span>
+          </div>
+        </div>
+      </div>
+      {!compact && (
+        <>
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {PREPLY_BADGES.map((b) => (
+              <span key={b} className="text-[11px] bg-[#FFF1D2] text-[#3B2922]/80 rounded-full px-2.5 py-1 border border-[#E3A12F]/25">{b}</span>
+            ))}
+          </div>
+          <p className="text-sm text-[#3B2922]/85 mt-3">{C.introTrustBlurb}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ExamReviewCard() {
+  if (!EXAM_REVIEW) return null;
+  return (
+    <div className="rounded-xl bg-[#FFF1D2]/70 border border-[#E3A12F]/25 p-4 text-left">
+      <div className="text-[#E3A12F] text-sm">★★★★★</div>
+      <p className="text-sm text-[#3B2922]/85 italic mt-1">&ldquo;{EXAM_REVIEW.text}&rdquo;</p>
+      <div className="text-xs text-[#3B2922]/60 mt-1">— {EXAM_REVIEW.name}, {EXAM_REVIEW.date} · on Preply</div>
+    </div>
+  );
+}
 
 export default function B1LevelCheck() {
   const [phase, setPhase] = useState<Phase>("intro");
@@ -104,6 +150,7 @@ export default function B1LevelCheck() {
         {C.introStart} →
       </button>
       <p className="text-xs text-[#3B2922]/60">{C.introNote}</p>
+      <TeacherTrust />
     </div>,
   );
 
@@ -115,15 +162,24 @@ export default function B1LevelCheck() {
     </div>,
   );
 
-  // ---- E-Mail-Gate ----
+  // ---- E-Mail-Gate (Gegenwert + Vertrauen) ----
   if (phase === "gate") return shell(
     <div className="space-y-5">
       <div className="text-center space-y-2">
-        <span className="inline-block text-xs tracking-[0.3em] text-[#E3A12F] uppercase font-semibold">{G.gateEyebrow}</span>
-        <h1 className="text-2xl font-bold text-[#8A3030]">{G.gateH1}</h1>
-        <p className="text-[#3B2922]/80 text-sm">{G.gateSub}</p>
+        <span className="inline-block text-xs tracking-[0.3em] text-[#E3A12F] uppercase font-semibold">{C.gateEyebrow}</span>
+        <h1 className="text-2xl font-bold text-[#8A3030]">{C.gateH1}</h1>
       </div>
-      <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/30 p-5 space-y-3">
+      <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/30 p-5 space-y-4">
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-[#3B2922]">{C.gateLead}</p>
+          <ul className="space-y-1.5">
+            {[C.gateBenefit1, C.gateBenefit2, C.gateBenefit3].map((b) => (
+              <li key={b} className="flex items-start gap-2 text-sm text-[#3B2922]/85">
+                <span className="text-[#8A3030] font-bold mt-0.5">✓</span><span>{b}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <input type="email" value={gateEmail} onChange={(e) => setGateEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" inputMode="email"
           className="w-full rounded-xl px-4 py-3 outline-none bg-white border-2 border-[#E3A12F]/40 focus:border-[#E3A12F] text-[#3B2922]" />
         <label className="flex items-start gap-2 text-xs text-[#3B2922]/75">
@@ -134,8 +190,11 @@ export default function B1LevelCheck() {
         <button onClick={submitGate} disabled={gateBusy} className="w-full py-3 rounded-xl bg-[#8A3030] text-white font-bold hover:brightness-110 disabled:opacity-50">
           {gateBusy ? G.gateSending : G.gateButton}
         </button>
+        <p className="text-center text-[11px] text-[#3B2922]/70 font-medium">🔒 {C.gateReassure}</p>
         <p className="text-center text-[11px] text-[#3B2922]/55">{G.gatePrivacyPrefix} <Link href="/datenschutz" className="underline">{G.gatePrivacyLink}</Link>.</p>
       </div>
+      <TeacherTrust compact />
+      <ExamReviewCard />
     </div>,
   );
 

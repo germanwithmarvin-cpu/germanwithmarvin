@@ -50,7 +50,20 @@ export const B1_COPY = {
       "8 quick questions — about 3 minutes. See where you stand for your Einbürgerung or residence permit.",
     introStart: "Start the check",
     introNote: "No account needed. 100% free.",
+    // Vertrauen auf dem Intro (echte Zahlen/Badges kommen aus reviews.ts/landing.ts)
+    introTrustRole: "Founder & your teacher",
+    introTrustBlurb:
+      "I teach German full-time. This quick check shows you exactly where you stand for B1 — and how to close the gap.",
     gradingLabel: "Checking your answers…",
+    // E-Mail-Gate: stärkerer Grund (was man bekommt) + Reassurance.
+    // Button/Consent/Privacy-Texte kommen weiterhin aus `test` oben.
+    gateEyebrow: "Your result is ready",
+    gateH1: "See your B1 score — and what to fix first",
+    gateLead: "Enter your email to unlock:",
+    gateBenefit1: "Your score and what it means for B1",
+    gateBenefit2: "The skills to focus on first",
+    gateBenefit3: "Free B1 tips from a real German teacher to get exam-ready",
+    gateReassure: "No spam. Unsubscribe anytime with one click.",
     resultEyebrow: "Your B1 level check",
     resultScorePrefix: "You got",
     resultHigh: "Strong — you are close to B1 level. With focused practice you can pass the exam.",
