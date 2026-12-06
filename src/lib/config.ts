@@ -142,8 +142,8 @@ export const GROUP_COURSE = {
 export const PROBESTUNDE = {
   date: "2027-01-03",       // fester Einzeltermin (ISO-Datum, So); leer lassen für wiederkehrend per weekday
   weekday: "Sun",           // Fallback-Wochentag, wenn `date` leer ist
-  time: "12:00",            // feste Uhrzeit (Wandzeit in `timezone`) = 18:00 Vietnam-Zeit (ICT)
-  durationMin: 60,          // 18:00–19:00 laut Kalendereinladung
+  time: "10:00",            // feste Uhrzeit (Wandzeit in `timezone`) = 16:00 Vietnam-Zeit (ICT)
+  durationMin: 60,          // 10:00–11:00 Berlin (= 16:00–17:00 Vietnam)
   timezone: "Europe/Berlin",
   meetLink: "https://meet.google.com/jdf-onmq-vzb",  // Google-Meet-Link der Probestunde
 };
