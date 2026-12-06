@@ -1,5 +1,7 @@
 import { createClient as createAdmin } from "@supabase/supabase-js";
 import { sendB1Confirm } from "@/lib/b1Emails";
+import { sendEmail } from "@/lib/mail";
+import { SITE } from "@/lib/config";
 
 export const runtime = "nodejs";
 
@@ -41,6 +43,25 @@ export async function POST(req: Request) {
       { onConflict: "email" },
     );
     await sendB1Confirm(email, full_name);
+
+    // Sofort-Benachrichtigung an Marvin — nur beim ERSTEN Mal pro E-Mail (frischer,
+    // heißer Lead). So kann er den Lead anschreiben, solange er heiß ist ("speed to
+    // lead"); der Double-Opt-in oben regelt davon getrennt die Marketing-Mails.
+    if (!existing) {
+      await sendEmail({
+        to: SITE.contactEmail,
+        subject: `🔥 New B1 lead: ${email}`,
+        html: `<p>New hot B1 lead — just left their email on the B1 test:</p>
+          <ul>
+            <li>Email: <a href="mailto:${email}">${email}</a></li>
+            <li>Name: ${full_name ?? "—"}</li>
+            <li>Test result: ${test_result ?? "—"}</li>
+            <li>Source: ${source}</li>
+          </ul>
+          <p>Reach out while they're hot — a reply within a few minutes converts best.</p>`,
+        text: `New hot B1 lead\nEmail: ${email}\nName: ${full_name ?? "—"}\nResult: ${test_result ?? "—"}\nSource: ${source}\n\nReach out while they're hot.`,
+      });
+    }
   } catch { /* best effort — darf das Ergebnis nie blockieren */ }
 
   return json({ ok: true });

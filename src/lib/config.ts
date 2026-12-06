@@ -7,6 +7,10 @@ export const SITE = {
   // Verkaufsvideo auf der Startseite (YouTube). Kann Link oder reine ID sein.
   introVideoId: "1U2sTcL5BBA",
   contactEmail: "marvin@germanwithmarvin.com",
+  // WhatsApp-Direktdraht für heiße Leads (z. B. am B1-Test-Ergebnis). Internationale
+  // Nummer OHNE +, Leerzeichen oder Bindestriche — z. B. "4915112345678" (49 = DE).
+  // Leer lassen = kein WhatsApp-Button (dann greift nur der E-Mail-Draht).
+  whatsappNumber: "",
   // Für "Nur Vokabel"-Nutzer (Skool): Link zu deinem Skool-Kurs mit den Videos.
   skoolUrl: "https://www.skool.com/german-with-marvin-5887/about",
   // Verkaufskanäle (Zugang läuft über diese Plattformen – dort gibt es die Codes).
@@ -33,6 +37,14 @@ export function discountCheckoutUrl(_email?: string): string {
   return "/pricing";
 }
 export const hasDiscountLink = (): boolean => Boolean(SITE.discountPaymentLink);
+
+// WhatsApp-Chat-Link mit vorbefüllter Nachricht. Nutzt SITE.whatsappNumber (nur
+// Ziffern). Ist keine Nummer gesetzt → null, damit der Aufrufer den Button ausblendet.
+export function whatsappUrl(message: string): string | null {
+  const num = SITE.whatsappNumber.replace(/[^0-9]/g, "");
+  if (!num) return null;
+  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+}
 
 // ---- Preis- & Zugangsmodell -------------------------------------------------
 // App-Abo pro Monat (alles inklusive: Videos, Aufgaben, Flashcards, Stories).
