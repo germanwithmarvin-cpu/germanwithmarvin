@@ -49,10 +49,17 @@ export function courseRrule(): string {
   return `FREQ=WEEKLY;BYDAY=${byday};COUNT=${GROUP_COURSE.totalSessions}`;
 }
 
-// Nächste Probestunde (fester Wochentag + Uhrzeit) ab jetzt, als UTC-Moment.
+// Nächste Probestunde als UTC-Moment. Ist `PROBESTUNDE.date` gesetzt, gilt dieser
+// feste Einzeltermin; sonst der nächste wiederkehrende Wochentag + Uhrzeit ab jetzt.
 export function nextProbestunde(fromMs: number = Date.now()): { startUtc: Date; endUtc: Date } {
-  const targetDow = DOW[PROBESTUNDE.weekday] ?? 0;
   const [h, m] = hm(PROBESTUNDE.time);
+  // Fester Einzeltermin (z. B. "2027-01-03") – hat Vorrang vor dem Wochentag-Modell.
+  if (PROBESTUNDE.date) {
+    const [y, mo, d] = PROBESTUNDE.date.split("-").map(Number);
+    const startUtc = zonedWallToUtc(y, mo, d, h, m, PROBESTUNDE.timezone);
+    return { startUtc, endUtc: new Date(startUtc.getTime() + PROBESTUNDE.durationMin * 60000) };
+  }
+  const targetDow = DOW[PROBESTUNDE.weekday] ?? 0;
   for (let add = 0; add <= 8; add++) {
     const probe = new Date(fromMs + add * 86400000);
     const wd = new Intl.DateTimeFormat("en-US", { timeZone: PROBESTUNDE.timezone, weekday: "short" }).format(probe);

@@ -140,11 +140,12 @@ export const GROUP_COURSE = {
 
 // Kostenlose Live-Probestunde (Gruppen-Schnupperstunde) zur FESTEN Zeit.
 export const PROBESTUNDE = {
-  weekday: "Sun",           // fester Wochentag
-  time: "10:00",            // feste Uhrzeit (lokale Zeit in `timezone`)
-  durationMin: 45,
+  date: "2027-01-03",       // fester Einzeltermin (ISO-Datum, So); leer lassen für wiederkehrend per weekday
+  weekday: "Sun",           // Fallback-Wochentag, wenn `date` leer ist
+  time: "12:00",            // feste Uhrzeit (Wandzeit in `timezone`) = 18:00 Vietnam-Zeit (ICT)
+  durationMin: 60,          // 18:00–19:00 laut Kalendereinladung
   timezone: "Europe/Berlin",
-  meetLink: "",             // Google-Meet-Link der Probestunde (du trägst ihn ein)
+  meetLink: "https://meet.google.com/jdf-onmq-vzb",  // Google-Meet-Link der Probestunde
 };
 
 // EUR-Preis hübsch, z. B. "€250" / "€199".
