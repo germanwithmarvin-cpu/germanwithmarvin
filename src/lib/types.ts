@@ -50,4 +50,9 @@ export type CardState = {
   dueAt: string; // ISO-Zeit, wann die Karte wieder fällig ist
   lastReviewedAt: string | null;
   flagged: boolean; // vom Schüler für später markiert
+  // FSRS-Phase (Web + App teilen sich diese Werte in fc_card_states):
+  state: CardPhase;
+  repsTotal: number; // alle Bewertungen insgesamt (repetitions fällt bei "Again" auf 0)
 };
+
+export type CardPhase = "new" | "learning" | "review" | "relearning";
