@@ -211,6 +211,25 @@ export async function POST(req: Request) {
           if (userId) {
             const until = new Date(Date.now() + days * 86400000).toISOString();
             await admin().from("profiles").update({ access_scope: "full", access_expires_at: until }).eq("id", userId);
+            // Jahres-Abonnenten bekommen die Fritz-App (App Pro) für dieselbe Laufzeit gratis.
+            // Nur bei tatsächlich bezahlter Session (keine verzögerten, noch offenen Zahlungen).
+            // Best effort: fehlt app_entitlements (app-foundation.sql noch nicht ausgeführt), bricht nichts.
+            if (s.payment_status === "paid") try {
+              await admin().from("app_entitlements").upsert(
+                {
+                  user_id: userId,
+                  source: "stripe_yearly",
+                  product_id: "web_yearly",
+                  status: "active",
+                  expires_at: until,
+                  store: "stripe",
+                  environment: "PRODUCTION",
+                  last_event_id: s.id,
+                  updated_at: new Date().toISOString(),
+                },
+                { onConflict: "user_id,source" },
+              );
+            } catch { /* best effort */ }
           }
           await recordReferral(s);
         } else {
@@ -226,6 +245,13 @@ export async function POST(req: Request) {
             } catch { /* Datum optional — Status wird trotzdem gesetzt */ }
           }
           await upsertPaid(email, customerId, "active", extra);
+          // Kundennummer am Konto merken (falls eingeloggt gekauft): app_access() erkennt das
+          // Abo dann auch, wenn die App-Login-E-Mail abweicht. client_reference_id kann bei
+          // Payment-Links ein Empfehlungscode sein → nur echte UUIDs übernehmen.
+          const refUid = s.client_reference_id;
+          if (customerId && refUid && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(refUid)) {
+            await admin().from("profiles").update({ stripe_customer_id: customerId }).eq("id", refUid);
+          }
           await recordReferral(s); // Provision: Zahlung ggf. einem Empfehlungscode zuordnen
         }
         break;
