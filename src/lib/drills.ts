@@ -21,12 +21,29 @@ type DrillItem = {
   alt?: string[]; // weitere korrekte Lösungen (z. B. Imperativ mit/ohne -e)
 };
 
+// Satzbau-Eintrag: der Schüler ordnet Bausteine (order-Aufgabe). So wird
+// WIRKLICH die Wortstellung geübt – nicht nur die Konjugation einer Lücke an
+// fester Position. Der feste (vorangestellte) Satzteil steht im prompt;
+// angeordnet werden nur die restlichen Bausteine, sodass GENAU EINE Reihenfolge
+// korrekt ist – sonst würde die Token-für-Token-Prüfung gültige Varianten
+// fälschlich abweisen.
+type OrderItem = {
+  prompt: string; // Anweisung inkl. festem Satzanfang
+  order: string[]; // die EINE richtige Reihenfolge der Bausteine
+  verb: number; // Index des finiten Verbs in `order` (Positions-Markierung)
+  explain: string; // Erklärung nach dem Prüfen
+};
+
 export type DrillSet = {
   key: string;
   unitSlug: string; // an welche Einheit der Intensiv-Modus gekoppelt ist
   title: string;
   items: DrillItem[];
+  orderItems?: OrderItem[]; // wenn gesetzt: Satzbau-Drill (order) statt Lücken
 };
+
+// Konstruktor für Satzbau-Einträge.
+const O = (prompt: string, order: string[], verb: number, explain: string): OrderItem => ({ prompt, order, verb, explain });
 
 // ─── Feste Präpositionen ─────────────────────────────────────────────────────
 const PREP = (verb: string, govern: string, sentences: string[]): DrillItem => ({
@@ -43,7 +60,7 @@ const FIXED_PREPOSITIONS: DrillSet = {
     PREP("warten auf", "Akkusativ", ["Ich warte ___ den Bus.", "Wir warten ___ das Ergebnis.", "Sie wartet ___ ihren Freund."]),
     PREP("denken an", "Akkusativ", ["Ich denke ___ dich.", "Denkst du ___ deine Familie?", "Er denkt oft ___ seine Kindheit."]),
     PREP("sich freuen auf", "Akkusativ", ["Ich freue mich ___ das Wochenende.", "Sie freut sich ___ die Reise.", "Wir freuen uns ___ den Urlaub."]),
-    PREP("sich freuen über", "Akkusativ", ["Ich freue mich ___ dein Geschenk.", "Er freut sich ___ die gute Note.", "Sie freut sich ___ den Besuch."]),
+    PREP("sich freuen über", "Akkusativ", ["Ich freue mich ___ dein Geschenk.", "Er freut sich ___ die gute Note.", "Sie freut sich ___ das Lob."]),
     PREP("sich interessieren für", "Akkusativ", ["Ich interessiere mich ___ Musik.", "Sie interessiert sich ___ Politik.", "Interessierst du dich ___ Sport?"]),
     PREP("sich erinnern an", "Akkusativ", ["Ich erinnere mich ___ den Tag.", "Erinnerst du dich ___ mich?", "Sie erinnert sich ___ ihre Schulzeit."]),
     PREP("sich ärgern über", "Akkusativ", ["Ich ärgere mich ___ den Lärm.", "Er ärgert sich ___ das Wetter.", "Sie ärgert sich ___ ihren Chef."]),
@@ -57,7 +74,7 @@ const FIXED_PREPOSITIONS: DrillSet = {
     PREP("teilnehmen an", "Dativ", ["Ich möchte ___ diesem Kurs teilnehmen.", "Sie nimmt ___ dem Wettbewerb teil.", "Wir nehmen ___ der Sitzung teil."]),
     PREP("sprechen mit", "Dativ", ["Ich spreche ___ meinem Chef.", "Sie spricht ___ dem Lehrer.", "Kann ich ___ dir sprechen?"]),
     PREP("sich treffen mit", "Dativ", ["Ich treffe mich ___ Anna.", "Wir treffen uns ___ Freunden.", "Er trifft sich ___ seinem Bruder."]),
-    PREP("leiden unter", "Dativ", ["Er leidet ___ Kopfschmerzen.", "Sie leidet ___ der Hitze.", "Viele leiden ___ Stress."]),
+    PREP("leiden unter", "Dativ", ["Er leidet ___ dem Lärm.", "Sie leidet ___ der Hitze.", "Viele leiden ___ Stress."]),
     PREP("sich beschäftigen mit", "Dativ", ["Ich beschäftige mich ___ dem Thema.", "Sie beschäftigt sich ___ Kunst.", "Er beschäftigt sich ___ dem Projekt."]),
     PREP("träumen von", "Dativ", ["Ich träume ___ einer Reise.", "Sie träumt ___ einem Haus.", "Er träumt ___ einer besseren Zukunft."]),
     PREP("sich verabschieden von", "Dativ", ["Ich verabschiede mich ___ dir.", "Sie verabschiedet sich ___ ihren Gästen.", "Wir verabschieden uns ___ euch."]),
@@ -147,10 +164,11 @@ const RELATIVE_PRONOUNS: DrillSet = {
 // ─── Nomen-Verb-Verbindungen ─────────────────────────────────────────────────
 // Die Lücke ist das feste Verb – der Teil, den man nicht raten kann. Die
 // Erklärung nennt die ganze Verbindung.
-const NV = (phrase: string, verb: string, meaning: string, sentences: string[]): DrillItem => ({
+const NV = (phrase: string, verb: string, meaning: string, sentences: string[], alt?: string[]): DrillItem => ({
   answer: verb,
   explain: `**${phrase}** — ${meaning}. The verb is fixed; you learn the whole combination as one piece.`,
   sentences,
+  ...(alt ? { alt } : {}),
 });
 
 // Alle Sätze bewusst mit Modalverb oder zu-Infinitiv, damit das gesuchte Verb
@@ -161,8 +179,8 @@ const NOUN_VERB: DrillSet = {
   unitSlug: "noun-verb-combinations",
   title: "Noun-verb combinations",
   items: [
-    NV("eine Entscheidung treffen", "treffen", "to decide", ["Ich muss eine Entscheidung ___ .", "Wir müssen bald eine Entscheidung ___ .", "Sie konnte keine Entscheidung ___ ."]),
-    NV("Kritik üben", "üben", "to criticise", ["Man darf Kritik ___ .", "Er möchte Kritik an dem Plan ___ .", "Sie will keine Kritik ___ ."]),
+    NV("eine Entscheidung treffen", "treffen", "to decide", ["Ich muss eine Entscheidung ___ .", "Wir müssen bald eine Entscheidung ___ .", "Sie konnte keine Entscheidung ___ ."], ["fällen"]),
+    NV("Kritik üben", "üben", "to criticise", ["Man darf Kritik ___ .", "Er möchte Kritik an dem Plan ___ .", "Sie will keine Kritik ___ ."], ["äußern"]),
     NV("zur Verfügung stellen", "stellen", "to provide", ["Können Sie den Raum zur Verfügung ___ ?", "Wir möchten die Daten zur Verfügung ___ .", "Die Firma kann mir einen Wagen zur Verfügung ___ ."]),
     NV("in Frage stellen", "stellen", "to question, to doubt", ["Ich möchte das nicht in Frage ___ .", "Niemand darf seine Ehrlichkeit in Frage ___ .", "Das könnte das ganze Projekt in Frage ___ ."]),
     NV("Rücksicht nehmen", "nehmen", "to be considerate", ["Du musst mehr Rücksicht ___ .", "Bitte versuch, Rücksicht auf die Nachbarn zu ___ .", "Er will keine Rücksicht ___ ."]),
@@ -171,11 +189,11 @@ const NOUN_VERB: DrillSet = {
     NV("zum Ausdruck bringen", "bringen", "to express", ["Er möchte seine Sorgen zum Ausdruck ___ .", "Sie will ihre Freude zum Ausdruck ___ .", "Ich möchte meinen Dank zum Ausdruck ___ ."]),
     NV("eine Rolle spielen", "spielen", "to matter, to play a role", ["Geld soll dabei keine Rolle ___ .", "Bildung kann eine wichtige Rolle ___ .", "Das dürfte hier keine Rolle ___ ."]),
     NV("Hilfe leisten", "leisten", "to provide help", ["Wir wollen schnelle Hilfe ___ .", "Er kann Erste Hilfe ___ .", "Sie möchte finanzielle Hilfe ___ ."]),
-    NV("Bescheid geben", "geben", "to let someone know", ["Kannst du mir bitte Bescheid ___ ?", "Ich werde dir morgen Bescheid ___ .", "Bitte versuchen Sie, mir rechtzeitig Bescheid zu ___ ."]),
+    NV("Bescheid geben", "geben", "to let someone know", ["Kannst du mir bitte Bescheid ___ ?", "Ich werde dir morgen Bescheid ___ .", "Bitte versuchen Sie, mir rechtzeitig Bescheid zu ___ ."], ["sagen"]),
     NV("Abschied nehmen", "nehmen", "to say goodbye", ["Wir müssen Abschied von den Gästen ___ .", "Sie will Abschied von ihrer Heimat ___ .", "Es fiel ihm schwer, Abschied zu ___ ."]),
     NV("in Anspruch nehmen", "nehmen", "to make use of, to take up", ["Das wird viel Zeit in Anspruch ___ .", "Ich möchte Ihre Hilfe gern in Anspruch ___ .", "Der Umbau könnte mehrere Wochen in Anspruch ___ ."]),
     NV("eine Frage stellen", "stellen", "to ask a question", ["Darf ich eine Frage ___ ?", "Er möchte eine schwierige Frage ___ .", "Die Schüler wollen viele Fragen ___ ."]),
-    NV("Stellung nehmen", "nehmen", "to take a position, to comment", ["Der Minister muss zu den Vorwürfen Stellung ___ .", "Können Sie dazu Stellung ___ ?", "Sie wollte keine Stellung ___ ."]),
+    NV("Stellung nehmen", "nehmen", "to take a position, to comment", ["Der Minister muss zu den Vorwürfen Stellung ___ .", "Können Sie dazu Stellung ___ ?", "Sie wollte keine Stellung ___ ."], ["beziehen"]),
     NV("Wert legen auf", "legen", "to attach importance to", ["Ich möchte großen Wert auf Pünktlichkeit ___ .", "Sie will Wert auf gute Qualität ___ .", "Er kann keinen Wert auf Äußerlichkeiten ___ ."]),
     NV("einen Beitrag leisten", "leisten", "to make a contribution", ["Jeder kann einen Beitrag ___ .", "Sie möchte einen wichtigen Beitrag ___ .", "Wir wollen einen Beitrag zum Umweltschutz ___ ."]),
     NV("einen Fehler machen", "machen", "to make a mistake — the one case where machen is right", ["Jeder kann einen Fehler ___ .", "Man sollte keinen Fehler ___ .", "Wir dürfen keinen Fehler ___ ."]),
@@ -215,8 +233,8 @@ const PLURALS: DrillSet = {
     F("Hände", "die Hand → die ___", "**-e** with Umlaut: die Hände."),
     F("Freunde", "der Freund → die ___", "**-e**: die Freunde."),
     F("Wohnungen", "die Wohnung → die ___", "**-en** (all -ung words): die Wohnungen."),
-    F("Wörter", "das Wort → die ___", "**-er** with Umlaut: die Wörter."),
-    F("Brüder", "der Bruder → die ___", "**-er** with Umlaut: die Brüder."),
+    Fa("Wörter", ["Worte"], "das Wort → die ___", "**-er** with Umlaut: die Wörter (single vocabulary items). 'Worte' = words in a saying/utterance."),
+    F("Brüder", "der Bruder → die ___", "only an **Umlaut**: die Brüder."),
     F("Straßen", "die Straße → die ___", "**-n**: die Straßen."),
     F("Gläser", "das Glas → die ___", "**-er** with Umlaut: die Gläser."),
     F("Züge", "der Zug → die ___", "**-e** with Umlaut: die Züge."),
@@ -403,7 +421,7 @@ const FUTURE: DrillSet = {
     F("werde", "Ich ___ morgen arbeiten. (werden)", "**ich** → werde."),
     F("wirst", "Du ___ das schaffen. (werden)", "**du** → wirst."),
     F("wird", "Er ___ bald kommen. (werden)", "**er** → wird."),
-    F("wird", "Das Kind ___ groß. (werden)", "3rd person → wird."),
+    F("wird", "Das Kind ___ bald sprechen. (werden)", "3rd person → wird."),
     F("werdet", "Ihr ___ viel lernen. (werden)", "**ihr** → werdet."),
     F("wird", "Es ___ morgen regnen. (werden)", "**es** → wird."),
     F("werde", "Ich ___ dir helfen. (werden)", "**ich** → werde."),
@@ -561,16 +579,16 @@ const GENITIVE_PREPS: DrillSet = {
   key: "genitive-prepositions", unitSlug: "genitive-prepositions", title: "Genitive prepositions",
   items: [
     F("des", "wegen ___ Wetters (n)", "wegen + Genitiv, neuter: **des** Wetters."),
-    F("der", "während ___ Woche (f)", "während + Genitiv, fem: **der** Woche."),
+    Fa("der", ["einer"], "während ___ Woche (f)", "während + Genitiv, fem: **der / einer** Woche."),
     F("des", "trotz ___ Regens (m)", "trotz + Genitiv, masc: **des** Regens."),
     F("der", "wegen ___ Kinder (pl)", "Genitiv Plural: **der** Kinder."),
-    F("des", "statt ___ Autos (n)", "statt + Genitiv, neuter: **des** Autos."),
-    F("der", "während ___ Reise (f)", "während + Genitiv, fem: **der** Reise."),
+    Fa("des", ["eines"], "statt ___ Autos (n)", "statt + Genitiv, neuter: **des / eines** Autos."),
+    Fa("der", ["einer"], "während ___ Reise (f)", "während + Genitiv, fem: **der / einer** Reise."),
     F("der", "trotz ___ Kälte (f)", "trotz + Genitiv, fem: **der** Kälte."),
-    F("der", "außerhalb ___ Stadt (f)", "außerhalb + Genitiv, fem: **der** Stadt."),
-    F("des", "wegen ___ Mannes (m)", "wegen + Genitiv, masc: **des** Mannes."),
-    F("des", "aufgrund ___ Fehlers (m)", "aufgrund + Genitiv, masc: **des** Fehlers."),
-    F("der", "innerhalb ___ Stunde (f)", "innerhalb + Genitiv, fem: **der** Stunde."),
+    Fa("der", ["einer"], "außerhalb ___ Stadt (f)", "außerhalb + Genitiv, fem: **der / einer** Stadt."),
+    Fa("des", ["eines"], "wegen ___ Mannes (m)", "wegen + Genitiv, masc: **des / eines** Mannes."),
+    Fa("des", ["eines"], "aufgrund ___ Fehlers (m)", "aufgrund + Genitiv, masc: **des / eines** Fehlers."),
+    Fa("der", ["einer"], "innerhalb ___ Stunde (f)", "innerhalb + Genitiv, fem: **der / einer** Stunde."),
     F("der", "während ___ Ferien (pl)", "Genitiv Plural: **der** Ferien."),
   ],
 };
@@ -733,25 +751,22 @@ const SEPARABLE_VERBS: DrillSet = {
 
 // ─── Satzbau: von Hand geschrieben (nicht aus Wortlisten generierbar) ────────
 
-// Nebensätze – nach dass/weil/wenn/ob wandert das konjugierte Verb ans Ende.
-// Cue ist der Infinitiv; gesucht ist die konjugierte Form am Satzende.
+// Nebensätze – als echter Satzbau: der Schüler baut den Nebensatz und muss das
+// finite Verb ans Ende setzen. Hauptsatz + Konnektor stehen im prompt.
 const SUBORDINATE_CLAUSES: DrillSet = {
   key: "subordinate-clauses", unitSlug: "subordinate-clauses", title: "Subordinate clauses",
-  items: [
-    F("kommt", "Ich weiß, dass er heute ___ . (kommen)", "Nebensatz: Verb ans Ende → **kommt**."),
-    F("hat", "Ich glaube, dass sie recht ___ . (haben)", "Verb ans Ende → **hat**."),
-    F("ist", "Er sagt, dass das Wetter schön ___ . (sein)", "Verb ans Ende → **ist**."),
-    F("wohnt", "Ich weiß, dass sie in Berlin ___ . (wohnen)", "Verb ans Ende → **wohnt**."),
-    F("arbeitet", "Sie sagt, dass er viel ___ . (arbeiten)", "Verb ans Ende → **arbeitet**."),
-    F("regnet", "Ich bleibe zu Hause, weil es ___ . (regnen)", "weil: Verb ans Ende → **regnet**."),
-    F("habe", "Ich komme nicht, weil ich keine Zeit ___ . (haben)", "weil: Verb ans Ende → **habe**."),
-    F("bist", "Ruf mich an, wenn du fertig ___ . (sein)", "wenn: Verb ans Ende → **bist**."),
-    F("kommst", "Ich frage, ob du morgen ___ . (kommen)", "ob: Verb ans Ende → **kommst**."),
-    F("hilft", "Ich hoffe, dass er mir ___ . (helfen)", "Verb ans Ende → **hilft** (e→i)."),
-    F("liest", "Sie sagt, dass sie gern ___ . (lesen)", "Verb ans Ende → **liest** (e→ie)."),
-    F("schläft", "Sei leise, weil das Baby ___ . (schlafen)", "Verb ans Ende → **schläft** (a→ä)."),
-    F("gehe", "Ich sage, dass ich nach Hause ___ . (gehen)", "Verb ans Ende → **gehe** (ich)."),
-    F("versteht", "Ich hoffe, dass er mich ___ . (verstehen)", "Verb ans Ende → **versteht**."),
+  items: [],
+  orderItems: [
+    O("Ergänze den Nebensatz: „Ich glaube, dass …”", ["sie", "Recht", "hat"], 2, "Im Nebensatz steht das finite Verb am **Ende**: …, dass sie Recht **hat**."),
+    O("Ergänze: „Ich weiß, dass …”", ["sie", "in Berlin", "wohnt"], 2, "Nebensatz: Verb ans **Ende** – …, dass sie in Berlin **wohnt**."),
+    O("Ergänze: „Er sagt, dass …”", ["das Wetter", "schön", "ist"], 2, "Nebensatz: Verb ans **Ende** – …, dass das Wetter schön **ist**."),
+    O("Ergänze: „Ich komme nicht, weil …”", ["ich", "keine Zeit", "habe"], 2, "weil-Satz: Verb ans **Ende** – …, weil ich keine Zeit **habe**."),
+    O("Ergänze: „Ruf mich an, wenn …”", ["du", "fertig", "bist"], 2, "wenn-Satz: Verb ans **Ende** – …, wenn du fertig **bist**."),
+    O("Ergänze: „Ich frage, ob …”", ["du", "morgen", "kommst"], 2, "ob-Satz: Verb ans **Ende** – …, ob du morgen **kommst**."),
+    O("Ergänze: „Ich hoffe, dass …”", ["er", "mir", "hilft"], 2, "Nebensatz: Verb ans **Ende** – …, dass er mir **hilft**."),
+    O("Ergänze: „Ich glaube, dass …”", ["er", "viel", "arbeitet"], 2, "Nebensatz: Verb ans **Ende** – …, dass er viel **arbeitet**."),
+    O("Ergänze: „Sie sagt, dass …”", ["sie", "gern", "liest"], 2, "Nebensatz: Verb ans **Ende** – …, dass sie gern **liest**."),
+    O("Ergänze: „Sei leise, weil …”", ["das Baby", "schläft"], 1, "weil-Satz: Verb ans **Ende** – …, weil das Baby **schläft**."),
   ],
 };
 
@@ -760,17 +775,17 @@ const SUBORDINATE_CLAUSES: DrillSet = {
 const CONNECTORS: DrillSet = {
   key: "connectors", unitSlug: "connectors", title: "Connectors",
   items: [
-    F("weil", "Ich lerne Deutsch, ___ ich in Berlin wohne. (because — verb goes to the end)", "reason, verb-final → **weil**."),
+    Fa("weil", ["da"], "Ich lerne Deutsch, ___ ich in Berlin wohne. (because — verb goes to the end)", "reason, verb-final → **weil** (also **da**)."),
     F("aber", "Ich bin müde, ___ ich arbeite weiter. (but)", "contrast → **aber**."),
-    F("deshalb", "Es regnet, ___ bleibe ich zu Hause. (therefore — note the inversion)", "consequence, position 1 → **deshalb**."),
+    Fa("deshalb", ["deswegen", "daher", "darum"], "Es regnet, ___ bleibe ich zu Hause. (therefore — note the inversion)", "consequence, position 1 → **deshalb** (also deswegen/daher/darum)."),
     F("obwohl", "Ich gehe spazieren, ___ es regnet. (although)", "concession → **obwohl**."),
     F("denn", "Ich nehme einen Schirm, ___ es könnte regnen. (for — main-clause word order)", "reason, no inversion → **denn**."),
-    F("wenn", "___ ich Zeit habe, lese ich. (when / if)", "condition → **wenn**."),
+    Fa("wenn", ["falls"], "___ ich Zeit habe, lese ich. (when / if)", "condition → **wenn** (for 'if' also **falls**)."),
     F("dass", "Ich weiß, ___ er heute kommt. (that)", "content clause → **dass**."),
     F("oder", "Möchtest du Tee ___ Kaffee? (or)", "alternative → **oder**."),
     F("und", "Ich koche, ___ du deckst den Tisch. (and)", "addition → **und**."),
     F("damit", "Ich lerne viel, ___ ich die Prüfung bestehe. (so that)", "purpose → **damit**."),
-    F("trotzdem", "Es regnet. ___ gehe ich spazieren. (nevertheless — note the inversion)", "concession, position 1 → **trotzdem**."),
+    Fa("trotzdem", ["dennoch"], "Es regnet. ___ gehe ich spazieren. (nevertheless — note the inversion)", "concession, position 1 → **trotzdem** (also **dennoch**)."),
     F("sondern", "Das ist nicht rot, ___ blau. (but rather — after a negation)", "correction → **sondern**."),
     F("ob", "Ich frage mich, ___ er heute kommt. (whether)", "indirect yes/no → **ob**."),
     F("bevor", "Ich frühstücke, ___ ich zur Arbeit gehe. (before)", "time → **bevor**."),
@@ -785,36 +800,36 @@ const TWO_PART_CONNECTORS: DrillSet = {
     F("noch", "Ich mag weder Kaffee ___ Tee.", "weder … **noch**."),
     F("auch", "Sie spricht nicht nur Deutsch, sondern ___ Englisch.", "nicht nur … sondern **auch**."),
     F("als", "Sowohl Anna ___ auch Tom kommen.", "sowohl … **als** auch."),
-    F("aber", "Der Film war zwar lang, ___ interessant.", "zwar … **aber**."),
-    F("desto", "Je mehr ich übe, ___ besser werde ich.", "je … **desto**."),
+    Fa("aber", ["doch", "jedoch"], "Der Film war zwar lang, ___ interessant.", "zwar … **aber** (also doch/jedoch)."),
+    Fa("desto", ["umso"], "Je mehr ich übe, ___ besser werde ich.", "je … **desto** (or umso)."),
     F("entweder", "___ du hilfst mir, oder ich mache es allein.", "**entweder** … oder."),
     F("weder", "Er ist ___ groß noch klein.", "**weder** … noch."),
     F("sowohl", "___ im Sommer als auch im Winter ist es schön.", "**sowohl** … als auch."),
     F("sondern", "Ich trinke nicht nur Wasser, ___ auch Saft.", "nicht nur … **sondern** auch."),
     F("noch", "Weder er ___ sie war da.", "weder … **noch**."),
-    F("desto", "Je früher, ___ besser.", "je … **desto**."),
+    Fa("desto", ["umso"], "Je früher, ___ besser.", "je … **desto** (or umso)."),
     F("als", "Sowohl der Lehrer ___ auch die Schüler waren müde.", "sowohl … **als** auch."),
-    F("aber", "Ich bin zwar müde, ___ ich mache weiter.", "zwar … **aber**."),
+    Fa("aber", ["doch"], "Ich bin zwar müde, ___ ich mache weiter.", "zwar … **aber** (or doch)."),
   ],
 };
 
-// Verbstellung – Verb an Position 2 (nach einem vorangestellten Teil), bei
-// Ja/Nein-Fragen an Position 1. Cue nennt Infinitiv + Person/Satzart.
+// Verbstellung – als echter Satzbau: der Schüler entscheidet, WO das Verb steht.
+// Der vorangestellte Teil steht im prompt, nur der Rest wird geordnet → so ist
+// genau eine Reihenfolge korrekt, und geübt wird die Position (nicht die Lücke).
 const VERB_POSITION: DrillSet = {
   key: "verb-position", unitSlug: "verb-position", title: "Verb position",
-  items: [
-    F("gehe", "Morgen ___ ich ins Kino. (gehen — ich)", "verb second → **gehe**."),
-    F("Hast", "___ du morgen Zeit? (haben — yes/no question)", "yes/no question: verb first → **Hast**."),
-    F("fährt", "Am Montag ___ er nach Berlin. (fahren — er)", "verb second → **fährt**."),
-    F("Kommst", "___ du mit? (kommen — question)", "yes/no question: verb first → **Kommst**."),
-    F("habe", "Heute ___ ich viel gemacht. (haben — ich)", "verb second → **habe**."),
-    F("spielt", "Am Wochenende ___ sie Tennis. (spielen — sie, singular)", "verb second → **spielt**."),
-    F("Wohnst", "___ du in Berlin? (wohnen — question)", "yes/no question → **Wohnst**."),
-    F("ist", "Heute ___ das Wetter schön. (sein)", "verb second → **ist**."),
-    F("geht", "Am Abend ___ er spazieren. (gehen — er)", "verb second → **geht**."),
-    F("Bist", "___ du müde? (sein — question)", "yes/no question → **Bist**."),
-    F("trinke", "Morgens ___ ich Kaffee. (trinken — ich)", "verb second → **trinke**."),
-    F("Kannst", "___ du mir helfen? (können — question)", "yes/no question → **Kannst**."),
+  items: [],
+  orderItems: [
+    O("Satz beginnt mit „Morgen …” — ordne die Bausteine.", ["gehe", "ich", "ins Kino"], 0, "Nach einem vorangestellten Teil steht das Verb an **Position 2**: Morgen **gehe** ich ins Kino."),
+    O("Satz beginnt mit „Am Montag …” — ordne die Bausteine.", ["fährt", "er", "nach Berlin"], 0, "Position 2 nach dem Satzanfang: Am Montag **fährt** er nach Berlin."),
+    O("Satz beginnt mit „Heute …” — ordne die Bausteine.", ["ist", "das Wetter", "schön"], 0, "Position 2: Heute **ist** das Wetter schön."),
+    O("Satz beginnt mit „Am Abend …” — ordne die Bausteine.", ["geht", "er", "spazieren"], 0, "Position 2: Am Abend **geht** er spazieren."),
+    O("Satz beginnt mit „Morgens …” — ordne die Bausteine.", ["trinke", "ich", "Kaffee"], 0, "Position 2: Morgens **trinke** ich Kaffee."),
+    O("Satz beginnt mit „Am Wochenende …” — ordne die Bausteine.", ["spielt", "sie", "Tennis"], 0, "Position 2: Am Wochenende **spielt** sie Tennis."),
+    O("Bilde die Ja/Nein-Frage.", ["Hast", "du", "Zeit"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Hast** du Zeit?"),
+    O("Bilde die Ja/Nein-Frage.", ["Kommst", "du", "mit"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Kommst** du mit?"),
+    O("Bilde die Ja/Nein-Frage.", ["Wohnst", "du", "in Berlin"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Wohnst** du in Berlin?"),
+    O("Bilde die Ja/Nein-Frage.", ["Kannst", "du", "mir", "helfen"], 0, "Ja/Nein-Frage: Modalverb an **Position 1**, Infinitiv ans Ende – **Kannst** du mir helfen?"),
   ],
 };
 
@@ -838,23 +853,20 @@ const INFINITIVE_ZU: DrillSet = {
   ],
 };
 
-// Nebensätze mit Modalverben – das Modalverb steht ganz am Ende (hinter dem
-// Infinitiv). Cue: Modal-Infinitiv + Person; der Vollverb-Infinitiv steht schon da.
+// Nebensätze mit Modalverben – als echter Satzbau: der Infinitiv + das finite
+// Modalverb bilden den Verbcluster ganz am Ende. Hauptsatz + Konnektor im prompt.
 const SUBORDINATE_MODALS: DrillSet = {
   key: "subordinate-modals", unitSlug: "subordinate-modals", title: "Modals in subordinate clauses",
-  items: [
-    F("muss", "Ich glaube, dass er heute arbeiten ___ . (müssen — er)", "modal goes to the very end → **muss**."),
-    F("kann", "Ich weiß, dass sie gut schwimmen ___ . (können — sie sg)", "modal to the end → **kann**."),
-    F("will", "Er sagt, dass er nach Hause gehen ___ . (wollen — er)", "modal to the end → **will**."),
-    F("musst", "Ich hoffe, dass du nicht warten ___ . (müssen — du)", "modal to the end → **musst**."),
-    F("darf", "Sie fragt, ob sie rauchen ___ . (dürfen — sie sg)", "modal to the end → **darf**."),
-    F("soll", "Ich weiß nicht, was ich machen ___ . (sollen — ich)", "modal to the end → **soll**."),
-    F("kannst", "Ich frage, ob du kommen ___ . (können — du)", "modal to the end → **kannst**."),
-    F("will", "Ich glaube, dass sie schlafen ___ . (wollen — sie sg)", "modal to the end → **will**."),
-    F("darfst", "Ich hoffe, dass du bleiben ___ . (dürfen — du)", "modal to the end → **darfst**."),
-    F("kann", "Ich weiß, dass er nicht kochen ___ . (können — er)", "modal to the end → **kann**."),
-    F("soll", "Sie sagt, dass er pünktlich sein ___ . (sollen — er)", "modal to the end → **soll**."),
-    F("muss", "Es ist schade, dass sie gehen ___ . (müssen — sie sg)", "modal to the end → **muss**."),
+  items: [],
+  orderItems: [
+    O("Ergänze: „Ich glaube, dass …”", ["er", "heute", "arbeiten", "muss"], 3, "Nebensatz mit Modalverb: Infinitiv + Modalverb ans **Ende** – …, dass er heute arbeiten **muss**."),
+    O("Ergänze: „Ich weiß, dass …”", ["sie", "gut", "schwimmen", "kann"], 3, "Infinitiv + Modalverb am **Ende** – …, dass sie gut schwimmen **kann**."),
+    O("Ergänze: „Er sagt, dass …”", ["er", "nach Hause", "gehen", "will"], 3, "Verbcluster am **Ende** – …, dass er nach Hause gehen **will**."),
+    O("Ergänze: „Sie fragt, ob …”", ["sie", "rauchen", "darf"], 2, "Infinitiv + Modalverb am **Ende** – …, ob sie rauchen **darf**."),
+    O("Ergänze: „Ich frage, ob …”", ["du", "kommen", "kannst"], 2, "Verbcluster am **Ende** – …, ob du kommen **kannst**."),
+    O("Ergänze: „Ich hoffe, dass …”", ["du", "bleiben", "darfst"], 2, "Verbcluster am **Ende** – …, dass du bleiben **darfst**."),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "nicht", "kochen", "kann"], 3, "Verbcluster am **Ende** – …, dass er nicht kochen **kann**."),
+    O("Ergänze: „Es ist schade, dass …”", ["sie", "gehen", "muss"], 2, "Verbcluster am **Ende** – …, dass sie gehen **muss**."),
   ],
 };
 
@@ -864,14 +876,14 @@ const PLUSQUAMPERFEKT: DrillSet = {
   key: "plusquamperfekt", unitSlug: "plusquamperfekt", title: "Past perfect (Plusquamperfekt)",
   items: [
     F("hatte", "Nachdem ich gegessen ___ , ging ich schlafen. (haben — ich)", "**hatte** + Partizip."),
-    F("war", "Als der Zug ___ abgefahren, kam ich an. (sein — er)", "abfahren → sein: **war**."),
+    F("war", "Als der Zug abgefahren ___ , kam ich an. (sein — er)", "abfahren → sein; finites Verb ans Nebensatzende: **war**."),
     F("hatte", "Sie ___ das Buch schon gelesen. (haben — sie sg)", "**hatte** gelesen."),
     F("hatten", "Wir ___ das Essen bestellt. (haben — wir)", "**hatten** bestellt."),
     F("war", "Er ___ nach Hause gegangen. (sein — er)", "gehen → sein: **war** gegangen."),
     F("hatte", "Ich ___ den Film schon gesehen. (haben — ich)", "**hatte** gesehen."),
     F("warst", "Du ___ zu spät gekommen. (sein — du)", "kommen → sein: **warst** gekommen."),
     F("hattest", "Du ___ die Tür geschlossen. (haben — du)", "**hattest** geschlossen."),
-    F("war", "Nachdem sie ___ eingeschlafen, klingelte das Telefon. (sein — sie sg)", "einschlafen → sein: **war**."),
+    F("war", "Nachdem sie eingeschlafen ___ , klingelte das Telefon. (sein — sie sg)", "einschlafen → sein; finites Verb ans Nebensatzende: **war**."),
     F("hatte", "Er ___ mir vorher geholfen. (haben — er)", "**hatte** geholfen."),
     F("waren", "Die Gäste ___ schon gegangen. (sein — sie pl)", "**waren** gegangen."),
     F("hatte", "Ich ___ vergessen, dich anzurufen. (haben — ich)", "**hatte** vergessen."),
@@ -890,7 +902,7 @@ const KONJUNKTIV_2_PAST: DrillSet = {
     F("hätte", "Sie ___ mehr lernen müssen. (haben — sie sg)", "**hätte** … müssen."),
     F("wären", "Wir ___ gern länger geblieben. (sein — wir)", "bleiben → **wären** geblieben."),
     F("hätte", "An deiner Stelle ___ ich das anders gemacht. (haben — ich)", "**hätte** gemacht."),
-    F("wärst", "Du ___ beinahe gefallen. (sein — du)", "fallen → **wärst** gefallen."),
+    Fa("wärst", ["wärest"], "Du ___ beinahe gefallen. (sein — du)", "fallen → **wärst / wärest** gefallen."),
     F("hätten", "Wir ___ dir helfen können. (haben — wir)", "**hätten** … können."),
     F("wäre", "Wenn er schneller gewesen ___ , hätte er gewonnen. (sein — er)", "**wäre** gewesen."),
     F("hätte", "Ich ___ dich fast nicht erkannt. (haben — ich)", "**hätte** erkannt."),
@@ -1005,11 +1017,11 @@ const GREETINGS: DrillSet = {
     F("Tag", "Guten ___! (day / hello)", "**Guten Tag!**"),
     F("Abend", "Guten ___! (evening)", "**Guten Abend!**"),
     F("Nacht", "Gute ___! (good night)", "**Gute Nacht!**"),
-    F("Wiedersehen", "Auf ___! (goodbye, formal)", "**Auf Wiedersehen!**"),
+    F("Wiedersehen", "Auf ___! (goodbye, formal — face to face)", "**Auf Wiedersehen!** (on the phone: Auf Wiederhören)"),
     F("bald", "Bis ___! (see you soon)", "**Bis bald!**"),
     F("später", "Bis ___! (see you later)", "**Bis später!**"),
     F("Ihnen", "Wie geht es ___? (you, formal)", "formal → **Ihnen**."),
-    F("dir", "Wie geht es ___? (you, informal)", "informal → **dir**."),
+    F("dir", "Wie geht es ___? (you, informal singular)", "informal singular → **dir** (plural: euch)."),
     F("heißen", "Wie ___ Sie? (what are you called)", "**Wie heißen Sie?**"),
     F("freut", "Es ___ mich! (nice to meet you)", "**Es freut mich!**"),
     F("Willkommen", "Herzlich ___! (welcome)", "**Herzlich willkommen!**"),
@@ -1022,12 +1034,12 @@ const THANK_YOU: DrillSet = {
     F("Dank", "Vielen ___! (thanks a lot)", "**Vielen Dank!**"),
     F("danke", "___ schön! (thank you)", "**Danke schön!**"),
     F("geschehen", "Gern ___. (you're welcome)", "**Gern geschehen.**"),
-    F("bitte", "Danke! — ___! (you're welcome, one word)", "**Bitte!**"),
+    Fa("bitte", ["Gerne", "Gern"], "Danke! — ___! (you're welcome, one word)", "**Bitte!** (also Gerne!)"),
     F("danken", "Nichts zu ___. (don't mention it)", "**Nichts zu danken.**"),
     F("Dank", "Herzlichen ___! (heartfelt thanks)", "**Herzlichen Dank!**"),
     F("dankbar", "Ich bin dir sehr ___. (grateful)", "**dankbar**."),
     F("bedanken", "Ich möchte mich ___. (to say thanks)", "sich **bedanken**."),
-    F("nett", "Das ist sehr ___ von dir. (kind)", "**nett** von dir."),
+    Fa("nett", ["lieb"], "Das ist sehr ___ von dir. (kind)", "**nett / lieb** von dir."),
     F("Problem", "Kein ___! (it's totally fine)", "**Kein Problem!**"),
   ],
 };
@@ -1036,11 +1048,11 @@ const RESTAURANT_DRILL: DrillSet = {
   key: "restaurant", unitSlug: "restaurant", title: "At the restaurant",
   items: [
     F("Rechnung", "Die ___, bitte! (the bill)", "**Die Rechnung, bitte!**"),
-    F("hätte", "Ich ___ gern ein Wasser. (would like — polite)", "**Ich hätte gern …**"),
-    F("Speisekarte", "Die ___, bitte. (the menu)", "**die Speisekarte**."),
+    Fa("hätte", ["möchte"], "Ich ___ gern ein Wasser. (would like — polite)", "**Ich hätte / möchte gern …**"),
+    Fa("Speisekarte", ["Karte"], "Die ___, bitte. (the menu)", "**die Speisekarte** (also: Karte)."),
     F("bestellen", "Ich möchte ___. (to order)", "**bestellen**."),
     F("empfehlen", "Was können Sie ___? (recommend)", "**empfehlen**."),
-    F("zahlen", "Ich möchte ___, bitte. (to pay)", "**zahlen**."),
+    Fa("zahlen", ["bezahlen"], "Ich möchte ___, bitte. (to pay)", "**zahlen / bezahlen**."),
     F("reserviert", "Ich habe einen Tisch ___. (reserved)", "**reserviert**."),
     F("schmeckt", "Wie ___ es Ihnen? (does it taste)", "**schmeckt**."),
     F("Vorspeise", "Als ___ nehme ich Suppe. (starter)", "**Vorspeise**."),
@@ -1076,8 +1088,8 @@ const REACTIONS_DRILL: DrillSet = {
     F("leid", "Das tut mir ___. (I'm sorry)", "**Das tut mir leid.**"),
     F("Glück", "Viel ___! (good luck)", "**Viel Glück!**"),
     F("Appetit", "Guten ___! (enjoy your meal)", "**Guten Appetit!**"),
-    F("Quatsch", "So ein ___! (nonsense)", "**So ein Quatsch!**"),
-    F("Reise", "Gute ___! (have a good trip)", "**Gute Reise!**"),
+    Fa("Quatsch", ["Unsinn", "Blödsinn"], "So ein ___! (nonsense)", "**So ein Quatsch / Unsinn!**"),
+    Fa("Reise", ["Fahrt"], "Gute ___! (have a good trip)", "**Gute Reise / Fahrt!**"),
     F("Ahnung", "Keine ___! (no idea)", "**Keine Ahnung!**"),
   ],
 };
@@ -1086,7 +1098,7 @@ const PHONE_CALLS_DRILL: DrillSet = {
   key: "phone-calls", unitSlug: "phone-calls", title: "Phone calls",
   items: [
     F("Apparat", "Wer ist am ___? (on the line)", "**am Apparat**."),
-    F("Moment", "Einen ___, bitte. (just a second)", "**Einen Moment, bitte.**"),
+    Fa("Moment", ["Augenblick"], "Einen ___, bitte. (just a second)", "**Einen Moment / Augenblick, bitte.**"),
     F("verbinde", "Ich ___ Sie. (connect you)", "**Ich verbinde Sie.**"),
     F("zurück", "Ich rufe Sie später ___. (call back)", "zurückrufen → **zurück**."),
     F("erreichen", "Kann ich Herrn Meier ___? (reach)", "**erreichen**."),
@@ -1107,12 +1119,12 @@ const NUMBERS_TIME: DrillSet = {
     F("Uhr", "Es ist zehn ___. (o'clock)", "**zehn Uhr**."),
     F("zehn", "Es ist ___ nach zwei. (2:10)", "**zehn nach zwei**."),
     F("fünf", "Es ist ___ vor eins. (12:55)", "**fünf vor eins**."),
-    F("Mittag", "Um zwölf Uhr mittags ist ___. (noon)", "**Mittag**."),
+    F("Mittag", "Um zwölf Uhr ist ___. (noon)", "**Mittag**."),
     F("Mitternacht", "Um null Uhr ist ___. (midnight)", "**Mitternacht**."),
     F("dauert", "Wie lange ___ das? (does it take)", "**dauert**."),
     F("spät", "Wie ___ ist es? (what time is it)", "**Wie spät ist es?**"),
-    F("hundert", "Zehn mal zehn ist ___. (100)", "**hundert**."),
-    F("tausend", "Zehn mal hundert ist ___. (1000)", "**tausend**."),
+    Fa("hundert", ["einhundert"], "Zehn mal zehn ist ___. (100)", "**hundert** (also einhundert)."),
+    Fa("tausend", ["eintausend"], "Zehn mal hundert ist ___. (1000)", "**tausend** (also eintausend)."),
   ],
 };
 
@@ -1171,15 +1183,15 @@ const PAST_B1: DrillSet = {
     { answer: "hat", explain: "No movement → **haben**, er/sie/es: *hat*.",
       sentences: ["Mein Vater ___ das Essen gekocht.", "Der Lehrer ___ viel erklärt.", "Das Kind ___ lange geschlafen."] },
     { answer: "war", explain: "sein → short past **war**.",
-      sentences: ["Der Film ___ langweilig.", "Ich ___ gestern krank.", "Das Wetter ___ schön."] },
+      sentences: ["Der Film ___ gestern langweilig.", "Ich ___ gestern krank.", "Das Wetter ___ damals schön."] },
     { answer: "hatte", explain: "haben → **hatte**, ich/er.",
-      sentences: ["Ich ___ keine Zeit.", "Er ___ großen Hunger.", "Meine Kollegin ___ eine gute Idee."] },
+      sentences: ["Ich ___ damals keine Zeit.", "Er ___ gestern großen Hunger.", "Meine Kollegin ___ gestern eine gute Idee."] },
     { answer: "hatten", explain: "haben, plural → **hatten**.",
-      sentences: ["Wir ___ viel Spaß.", "Die Kinder ___ Angst.", "Wir ___ keine Wahl."] },
+      sentences: ["Wir ___ gestern viel Spaß.", "Die Kinder ___ damals Angst.", "Wir ___ damals keine Wahl."] },
     { answer: "musste", explain: "Modal müssen → short past **musste** (also in speech).",
-      sentences: ["Ich ___ gestern lange arbeiten.", "Er ___ zum Arzt gehen.", "Meine Mutter ___ früh aufstehen."] },
+      sentences: ["Ich ___ gestern lange arbeiten.", "Er ___ gestern zum Arzt gehen.", "Meine Mutter ___ früher früh aufstehen."] },
     { answer: "konnte", explain: "Modal können → **konnte**.",
-      sentences: ["Als Kind ___ ich nicht schwimmen.", "Er ___ gestern nicht kommen.", "Ich ___ dich nicht erreichen."] },
+      sentences: ["Als Kind ___ ich nicht schwimmen.", "Er ___ gestern nicht kommen.", "Ich ___ dich gestern nicht erreichen."] },
   ],
 };
 
@@ -1203,24 +1215,22 @@ const PAST_B2: DrillSet = {
   ],
 };
 
-// ─── Satzbau-Trainer: Verbstellung (Verb zuerst / an zweiter / am Ende) ──────
-// Jede Luecke hat genau EINE richtige Form; die Satzstruktur zeigt, WO das Verb
-// steht (Frage = zuerst, Nebensatz = am Ende, deshalb = Inversion).
+// ─── Satzbau-Trainer: Verbstellung als echter Satzbau (order) ────────────────
+// Der Schüler ORDNET die Bausteine und entscheidet, WO das Verb steht (Frage =
+// zuerst, Nebensatz = am Ende, deshalb = Inversion). Der feste Satzanfang steht
+// im prompt, sodass genau eine Reihenfolge korrekt ist.
 const STRUCT_A1: DrillSet = {
   key: "sentence-builder-a1",
   unitSlug: "sentence-builder-a1",
   title: "Verb first in a yes/no question",
-  items: [
-    { answer: "spielst", explain: "Yes/no question → verb first, du: *spielst*.",
-      sentences: ["___ du Fußball? (spielen)", "___ du gern Tennis? (spielen)"] },
-    { answer: "trinkst", explain: "Yes/no question → verb first, du: *trinkst*.",
-      sentences: ["___ du Kaffee? (trinken)", "___ du Tee? (trinken)"] },
-    { answer: "kommst", explain: "Yes/no question → verb first, du: *kommst*.",
-      sentences: ["___ du morgen? (kommen)", "___ du mit? (kommen)"] },
-    { answer: "spielt", explain: "Yes/no question → verb first, er/ihr: *spielt*.",
-      sentences: ["___ er Fußball? (spielen)", "___ ihr heute? (spielen)"] },
-    { answer: "kommt", explain: "Yes/no question → verb first, er/ihr: *kommt*.",
-      sentences: ["___ er mit? (kommen)", "___ ihr morgen? (kommen)"] },
+  items: [],
+  orderItems: [
+    O("Bilde die Ja/Nein-Frage.", ["Spielst", "du", "Fußball"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Spielst** du Fußball?"),
+    O("Bilde die Ja/Nein-Frage.", ["Trinkst", "du", "Kaffee"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Trinkst** du Kaffee?"),
+    O("Bilde die Ja/Nein-Frage.", ["Kommst", "du", "mit"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Kommst** du mit?"),
+    O("Bilde die Ja/Nein-Frage.", ["Spielt", "er", "Fußball"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Spielt** er Fußball?"),
+    O("Bilde die Ja/Nein-Frage.", ["Kommt", "ihr", "morgen"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Kommt** ihr morgen?"),
+    O("Bilde die Ja/Nein-Frage.", ["Trinkt", "ihr", "Tee"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Trinkt** ihr Tee?"),
   ],
 };
 
@@ -1228,17 +1238,14 @@ const STRUCT_A2: DrillSet = {
   key: "sentence-builder-a2",
   unitSlug: "sentence-builder-a2",
   title: "Verb to the end (sub-clause)",
-  items: [
-    { answer: "hat", explain: "After dass/weil the verb goes last: *hat*.",
-      sentences: ["Ich glaube, dass er recht ___. (haben)", "Ich weiß, dass er Zeit ___. (haben)"] },
-    { answer: "ist", explain: "Verb last in the sub-clause: *ist*.",
-      sentences: ["Ich weiß, dass er müde ___. (sein)", "Er sagt, dass es kalt ___. (sein)"] },
-    { answer: "bin", explain: "After weil the verb goes last, ich: *bin*.",
-      sentences: ["Ich bleibe, weil ich krank ___. (sein)", "Ich gehe, weil ich müde ___. (sein)"] },
-    { answer: "kommt", explain: "Verb last in the sub-clause: *kommt*.",
-      sentences: ["Ich hoffe, dass er morgen ___. (kommen)", "Sie fragt, ob er heute ___. (kommen)"] },
-    { answer: "arbeitet", explain: "Verb last after dass: *arbeitet*.",
-      sentences: ["Ich weiß, dass er viel ___. (arbeiten)"] },
+  items: [],
+  orderItems: [
+    O("Ergänze: „Ich glaube, dass …”", ["er", "Recht", "hat"], 2, "Nebensatz: Verb ans **Ende** – …, dass er Recht **hat**."),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "müde", "ist"], 2, "Nebensatz: Verb ans **Ende** – …, dass er müde **ist**."),
+    O("Ergänze: „Ich bleibe, weil …”", ["ich", "krank", "bin"], 2, "weil-Satz: Verb ans **Ende** – …, weil ich krank **bin**."),
+    O("Ergänze: „Ich hoffe, dass …”", ["er", "morgen", "kommt"], 2, "Nebensatz: Verb ans **Ende** – …, dass er morgen **kommt**."),
+    O("Ergänze: „Sie fragt, ob …”", ["er", "heute", "kommt"], 2, "ob-Satz: Verb ans **Ende** – …, ob er heute **kommt**."),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "viel", "arbeitet"], 2, "Nebensatz: Verb ans **Ende** – …, dass er viel **arbeitet**."),
   ],
 };
 
@@ -1246,17 +1253,14 @@ const STRUCT_B1: DrillSet = {
   key: "sentence-builder-b1",
   unitSlug: "sentence-builder-b1",
   title: "Verb cluster at the end",
-  items: [
-    { answer: "kann", explain: "The modal closes the sub-clause, after the infinitive: *kann*.",
-      sentences: ["Er sagt, dass er nicht kommen ___. (können)", "Ich weiß, dass er gut schwimmen ___. (können)"] },
-    { answer: "will", explain: "The modal goes to the very end: *will*.",
-      sentences: ["Ich glaube, dass er das Auto verkaufen ___. (wollen)", "Sie fragt, ob er mitkommen ___. (wollen)"] },
-    { answer: "muss", explain: "The modal ends the sub-clause: *muss*.",
-      sentences: ["Ich weiß, dass er heute arbeiten ___. (müssen)"] },
-    { answer: "kommt", explain: "Indirect question → verb last: *kommt*.",
-      sentences: ["Ich weiß nicht, wann der Zug ___. (kommen)", "Er fragt, wann der Bus ___. (kommen)"] },
-    { answer: "wohnt", explain: "Indirect question → verb last: *wohnt*.",
-      sentences: ["Ich weiß nicht, wo er ___. (wohnen)"] },
+  items: [],
+  orderItems: [
+    O("Ergänze: „Er sagt, dass …”", ["er", "nicht", "kommen", "kann"], 3, "Verbcluster am **Ende**: Infinitiv + Modalverb – …, dass er nicht kommen **kann**."),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "gut", "schwimmen", "kann"], 3, "Verbcluster am **Ende** – …, dass er gut schwimmen **kann**."),
+    O("Ergänze: „Ich glaube, dass …”", ["er", "das Auto", "verkaufen", "will"], 3, "Verbcluster am **Ende** – …, dass er das Auto verkaufen **will**."),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "heute", "arbeiten", "muss"], 3, "Verbcluster am **Ende** – …, dass er heute arbeiten **muss**."),
+    O("Ergänze: „Ich weiß nicht, wann …”", ["der Zug", "ankommt"], 1, "Indirekte Frage → Verb ans **Ende** – …, wann der Zug **ankommt**."),
+    O("Ergänze: „Ich weiß nicht, wo …”", ["er", "genau", "wohnt"], 2, "Indirekte Frage → Verb ans **Ende** – …, wo er genau **wohnt**."),
   ],
 };
 
@@ -1264,17 +1268,14 @@ const STRUCT_B2: DrillSet = {
   key: "sentence-builder-b2",
   unitSlug: "sentence-builder-b2",
   title: "Where does the verb go after the connector?",
-  items: [
-    { answer: "gehe", explain: "**deshalb** inverts: the verb comes right after it, ich: *gehe*.",
-      sentences: ["Es ist spät, deshalb ___ ich jetzt. (gehen)", "Ich bin müde, deshalb ___ ich ins Bett. (gehen)"] },
-    { answer: "bleibe", explain: "**deshalb** inverts → verb right after, ich: *bleibe*.",
-      sentences: ["Es regnet, deshalb ___ ich zu Hause. (bleiben)"] },
-    { answer: "bin", explain: "**weil** sends the verb to the end, ich: *bin*.",
-      sentences: ["Ich bleibe zu Hause, weil ich müde ___. (sein)"] },
-    { answer: "habe", explain: "**obwohl** and **dass** both send the verb to the end: *habe*.",
-      sentences: ["Ich gehe joggen, obwohl ich keine Zeit ___. (haben)", "Ich weiß, dass ich recht ___. (haben)"] },
-    { answer: "regnet", explain: "**obwohl** sends the verb to the end: *regnet*.",
-      sentences: ["Ich gehe joggen, obwohl es ___. (regnen)"] },
+  items: [],
+  orderItems: [
+    O("Ergänze: „Es ist spät, deshalb …”", ["gehe", "ich", "jetzt"], 0, "**deshalb** steht auf Position 1 → Verb folgt direkt (Inversion): …, deshalb **gehe** ich jetzt."),
+    O("Ergänze: „Ich bin müde, deshalb …”", ["bleibe", "ich", "zu Hause"], 0, "**deshalb** → Inversion, Verb direkt danach: …, deshalb **bleibe** ich zu Hause."),
+    O("Ergänze: „Ich bleibe zu Hause, weil …”", ["ich", "müde", "bin"], 2, "**weil** schickt das Verb ans **Ende** – …, weil ich müde **bin**."),
+    O("Ergänze: „Ich gehe joggen, obwohl …”", ["ich", "keine Zeit", "habe"], 2, "**obwohl** schickt das Verb ans **Ende** – …, obwohl ich keine Zeit **habe**."),
+    O("Ergänze: „Ich weiß, dass …”", ["ich", "Recht", "habe"], 2, "**dass** schickt das Verb ans **Ende** – …, dass ich Recht **habe**."),
+    O("Ergänze: „Sie kommt nicht, weil …”", ["sie", "krank", "ist"], 2, "**weil** schickt das Verb ans **Ende** – …, weil sie krank **ist**."),
   ],
 };
 
@@ -1371,6 +1372,8 @@ export function buildFallbackDrill(exercises: Exercise[], count: number): Exerci
 // gemischt; reicht das nicht, wird nachgefüllt – aber nie derselbe Satz direkt
 // hintereinander.
 export function generateDrill(set: DrillSet, count: number): Exercise[] {
+  if (set.orderItems && set.orderItems.length) return generateOrderDrill(set, count);
+
   const pairs: { item: DrillItem; sentence: string }[] = [];
   for (const item of set.items) for (const sentence of item.sentences) pairs.push({ item, sentence });
 
@@ -1402,4 +1405,44 @@ export function generateDrill(set: DrillSet, count: number): Exercise[] {
     explain: p.item.explain,
     hint: "",
   }));
+}
+
+// Satzbau-Variante: zieht `count` Einträge (durchgemischt, kein direktes
+// Wiederholen) und baut daraus `order`-Aufgaben. Die Bausteine werden als
+// Angebot übergeben – die Order-Komponente mischt sie selbst je Aufgabe, der
+// Schüler ordnet sie. Geprüft wird gegen `order` (die eine richtige Folge).
+function generateOrderDrill(set: DrillSet, count: number): Exercise[] {
+  const items = set.orderItems!;
+  const base = items.map((_, i) => i);
+  const sh = () => { for (let i = base.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [base[i], base[j]] = [base[j], base[i]]; } };
+  sh();
+
+  const idxs: number[] = [];
+  let i = 0;
+  while (idxs.length < count) {
+    if (i >= base.length) {
+      const last = idxs[idxs.length - 1];
+      sh();
+      if (base[0] === last && base.length > 1) [base[0], base[1]] = [base[1], base[0]];
+      i = 0;
+    }
+    idxs.push(base[i++]);
+  }
+
+  return idxs.map((it, idx) => {
+    const item = items[it];
+    return {
+      id: `drill-${set.key}-${idx}`,
+      kind: "order" as const,
+      prompt: item.prompt,
+      options: [],
+      tokens: [...item.order],
+      correct: -1,
+      answers: [],
+      order: item.order,
+      verb: item.verb,
+      explain: item.explain,
+      hint: "",
+    };
+  });
 }
