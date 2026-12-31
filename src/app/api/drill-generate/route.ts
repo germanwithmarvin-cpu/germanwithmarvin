@@ -51,6 +51,7 @@ export async function POST(req: Request) {
   const unitSlug = String(body.unitSlug ?? "").slice(0, 80);
   const set = getDrillForUnit(unitSlug);
   if (!set) return j({ error: "no-set", message: "Für diese Einheit gibt es keine Drill-Vorlage.", generated: 0 }, 400);
+  if (!DRILL_AI.enabledUnits.includes(unitSlug)) return j({ error: "disabled", message: "KI-Generierung ist für diese Einheit nicht aktiv.", generated: 0 }, 200);
 
   const db = admin();
 
