@@ -64,6 +64,22 @@ export const EXAM_AI = {
   monthlyOutputTokenCap: 2_000_000, // globale Notbremse (~hunderte Korrekturen); drüber: KI pausiert
 };
 
+// ---- Dynamisches Training / KI-Aufgaben-Generator -------------------------
+// Haiku erzeugt rotierende Lückenaufgaben je Thema in einen GETEILTEN DB-Pool
+// (tr_drill_pool): einmal generiert, danach kostenlose DB-Reads für alle. Der
+// Pool füllt sich automatisch nach, wenn er dünn wird – gedeckelt wie beim
+// Prüfungstrainer (Tageslimit/Nutzer + globale Monats-Notbremse).
+export const DRILL_AI = {
+  model: "claude-haiku-5-5",      // gleiches günstiges Modell wie die Korrektur
+  maxOutputTokens: 2000,          // Puffer für ~12 Gap-Aufgaben als JSON
+  genCount: 12,                   // neue Aufgaben pro Generierung
+  poolCap: 120,                   // max. gecachte Aufgaben je Einheit (kein Endloswachstum)
+  poolMin: 24,                    // darunter stößt der Client eine Nachfüllung an
+  dailyLimitTrial: 15,            // Generierungen/Tag/Nutzer im Trial
+  dailyLimitPaid: 60,             // Generierungen/Tag/Nutzer zahlend
+  monthlyOutputTokenCap: 2_000_000, // GETEILTE Notbremse mit der KI-Korrektur
+};
+
 // Lead-Magnet: gratis A1-Story-PDF gegen E-Mail. Datei nach public/materials/
 // legen (Marvin lädt sein A1-Story-PDF genau unter diesem Namen hoch).
 export const LEAD_MAGNET_PDF = "/materials/a1-stories.pdf";

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getVisibleBanners, type Banner } from "@/lib/banners";
+import { useLang, tr } from "@/lib/i18n";
 
 // Zeigt vom Lehrer gesetzte Banner nach dem Login (global oder für genau diesen
 // Schüler). Wegklickbar pro Banner (localStorage). Steht ganz oben im App-Layout.
@@ -14,6 +15,7 @@ function toneStyle(tone: Banner["tone"]): React.CSSProperties {
 }
 
 export default function AppBanner() {
+  const { lang } = useLang();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
@@ -42,7 +44,7 @@ export default function AppBanner() {
           {b.ctaHref && b.ctaLabel && (
             <a href={b.ctaHref} className="underline underline-offset-2 font-semibold shrink-0">{b.ctaLabel}</a>
           )}
-          <button onClick={() => dismiss(b.id)} className="ml-1 opacity-70 hover:opacity-100 shrink-0" aria-label="Dismiss">✕</button>
+          <button onClick={() => dismiss(b.id)} className="ml-1 opacity-70 hover:opacity-100 shrink-0" aria-label={tr(lang, "Dismiss", "Schließen")}>✕</button>
         </div>
       ))}
     </div>

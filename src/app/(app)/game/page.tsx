@@ -12,6 +12,7 @@ import { getAccess } from "@/lib/access";
 import { addXp } from "@/lib/progress";
 import { submitScore, getWeeklyLeaderboard, type LeaderRow } from "@/lib/game";
 import Paywall from "@/components/Paywall";
+import { useLang, tr } from "@/lib/i18n";
 
 const ROUND_MS = 60_000;
 const WRONG_PENALTY_MS = 2_000;
@@ -36,6 +37,7 @@ const shuffle = <T,>(a: T[]) => {
 };
 
 export default function GamePage() {
+  const { lang } = useLang();
   const [phase, setPhase] = useState<Phase>("loading");
   const [items, setItems] = useState<StudyItem[]>([]);
 
@@ -182,8 +184,8 @@ export default function GamePage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [phase, q, locked, answer, start]);
 
-  if (phase === "loading") return <p className="text-sm text-cream-dim">Loading…</p>;
-  if (phase === "blocked") return <Paywall title="Unlock Word Rocket" />;
+  if (phase === "loading") return <p className="text-sm text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>;
+  if (phase === "blocked") return <Paywall title={tr(lang, "Unlock Word Rocket", "Word Rocket freischalten")} />;
 
   const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
   const mult = Math.min(1 + Math.floor(combo / 3), 5);
@@ -196,16 +198,16 @@ export default function GamePage() {
         <div className="text-3xl">🚀</div>
         <div>
           <h1 className="text-2xl font-bold leading-none">Word Rocket</h1>
-          <p className="text-cream-dim text-sm mt-1">Blitz-review your learned words against the clock.</p>
+          <p className="text-cream-dim text-sm mt-1">{tr(lang, "Blitz-review your learned words against the clock.", "Wiederhole deine gelernten Wörter blitzschnell gegen die Uhr.")}</p>
         </div>
       </div>
 
       {phase === "tooFew" && (
         <div className="card p-6 text-center space-y-3">
           <div className="text-4xl">🌱</div>
-          <p className="font-semibold">Learn a few words first!</p>
-          <p className="text-cream-dim text-sm">Word Rocket uses the cards you&apos;ve already learned. Study at least 6 cards, then come back and launch.</p>
-          <Link href="/decks" className="btn-gold inline-block px-5 py-2.5 mt-1">Go to flashcards</Link>
+          <p className="font-semibold">{tr(lang, "Learn a few words first!", "Lern zuerst ein paar Wörter!")}</p>
+          <p className="text-cream-dim text-sm">{tr(lang, "Word Rocket uses the cards you’ve already learned. Study at least 6 cards, then come back and launch.", "Word Rocket nutzt die Karten, die du schon gelernt hast. Lerne mindestens 6 Karten und komm dann zum Starten zurück.")}</p>
+          <Link href="/decks" className="btn-gold inline-block px-5 py-2.5 mt-1">{tr(lang, "Go to flashcards", "Zu den Karten")}</Link>
         </div>
       )}
 
@@ -213,18 +215,17 @@ export default function GamePage() {
         <div className="card p-6 sm:p-8 text-center space-y-5">
           <div className="text-5xl">🚀</div>
           <div>
-            <h2 className="text-xl font-bold">Ready for launch?</h2>
+            <h2 className="text-xl font-bold">{tr(lang, "Ready for launch?", "Bereit zum Start?")}</h2>
             <p className="text-cream-dim text-sm mt-2 max-w-md mx-auto">
-              You have <b className="text-gold-bright">{items.length}</b> learned words. Pick the right meaning as fast as you can.
-              Build a <b>combo</b> for up to <b>5×</b> points — a wrong answer costs 2 seconds!
+              {tr(lang, "You have", "Du hast")} <b className="text-gold-bright">{items.length}</b> {tr(lang, "learned words. Pick the right meaning as fast as you can. Build a", "gelernte Wörter. Wähle so schnell wie möglich die richtige Bedeutung. Sammle eine")} <b>{tr(lang, "combo", "Combo")}</b> {tr(lang, "for up to", "für bis zu")} <b>5×</b> {tr(lang, "points — a wrong answer costs 2 seconds!", "Punkte — eine falsche Antwort kostet 2 Sekunden!")}
             </p>
           </div>
           <div className="flex items-center justify-center gap-6 text-sm">
-            <div><div className="text-2xl font-bold text-gold-bright">60s</div><div className="text-cream-dim text-xs">per round</div></div>
-            <div><div className="text-2xl font-bold text-gold-bright">{best}</div><div className="text-cream-dim text-xs">your best</div></div>
+            <div><div className="text-2xl font-bold text-gold-bright">60s</div><div className="text-cream-dim text-xs">{tr(lang, "per round", "pro Runde")}</div></div>
+            <div><div className="text-2xl font-bold text-gold-bright">{best}</div><div className="text-cream-dim text-xs">{tr(lang, "your best", "dein Bestwert")}</div></div>
           </div>
-          <button onClick={start} className="btn-gold px-8 py-3 text-lg font-bold">Launch 🚀</button>
-          <p className="text-[11px] text-cream-dim">Tip: use keys 1–4 to answer.</p>
+          <button onClick={start} className="btn-gold px-8 py-3 text-lg font-bold">{tr(lang, "Launch 🚀", "Starten 🚀")}</button>
+          <p className="text-[11px] text-cream-dim">{tr(lang, "Tip: use keys 1–4 to answer.", "Tipp: Antworte mit den Tasten 1–4.")}</p>
         </div>
       )}
 
@@ -241,10 +242,10 @@ export default function GamePage() {
             <div className="tabular-nums font-bold w-14 text-right" style={{ color: timeLeft < 10000 ? "var(--red-accent)" : "var(--cream)" }}>{secs}s</div>
           </div>
           <div className="flex items-center justify-between">
-            <div className="text-sm text-cream-dim">Score <span className="text-lg font-bold text-cream ml-1 tabular-nums">{score}</span></div>
+            <div className="text-sm text-cream-dim">{tr(lang, "Score", "Punkte")} <span className="text-lg font-bold text-cream ml-1 tabular-nums">{score}</span></div>
             {combo >= 2 && (
               <div className="text-sm font-bold px-3 py-1 rounded-full" style={{ background: "var(--bordeaux)", color: "#fff" }}>
-                🔥 {combo} combo · {mult}×
+                🔥 {combo} {tr(lang, "combo", "Combo")} · {mult}×
               </div>
             )}
           </div>
@@ -252,7 +253,7 @@ export default function GamePage() {
           {/* Frage */}
           <div className="card p-8 text-center relative overflow-hidden"
             style={{ boxShadow: flash === "correct" ? "0 0 0 3px var(--green-accent)" : flash === "wrong" ? "0 0 0 3px var(--red-accent)" : undefined }}>
-            <div className="text-[11px] uppercase tracking-widest text-cream-dim mb-2">{q.promptLang === "de" ? "German → pick the meaning" : "English → pick the German"}</div>
+            <div className="text-[11px] uppercase tracking-widest text-cream-dim mb-2">{q.promptLang === "de" ? tr(lang, "German → pick the meaning", "Deutsch → wähle die Bedeutung") : tr(lang, "English → pick the German", "Englisch → wähle das deutsche Wort")}</div>
             <div className="text-3xl font-extrabold" style={{ color: "var(--bordeaux)" }}>{q.prompt}</div>
             {gained != null && <div className="absolute right-4 top-3 text-lg font-bold" style={{ color: "var(--green-accent)" }}>+{gained}</div>}
           </div>
@@ -277,7 +278,7 @@ export default function GamePage() {
               );
             })}
           </div>
-          <button onClick={() => setPhase("over")} className="text-xs text-cream-dim hover:text-cream mx-auto block">End round</button>
+          <button onClick={() => setPhase("over")} className="text-xs text-cream-dim hover:text-cream mx-auto block">{tr(lang, "End round", "Runde beenden")}</button>
         </div>
       )}
 
@@ -285,23 +286,23 @@ export default function GamePage() {
         <div className="card p-6 sm:p-8 text-center space-y-5">
           <div className="text-5xl">{score >= best && score > 0 ? "🏆" : "🎉"}</div>
           <div>
-            {score >= best && score > 0 && <div className="text-sm font-bold text-gold-bright mb-1">NEW PERSONAL BEST!</div>}
+            {score >= best && score > 0 && <div className="text-sm font-bold text-gold-bright mb-1">{tr(lang, "NEW PERSONAL BEST!", "NEUE BESTLEISTUNG!")}</div>}
             <div className="text-5xl font-extrabold tabular-nums" style={{ color: "var(--bordeaux)" }}>{score}</div>
-            <div className="text-cream-dim text-sm mt-1">points</div>
+            <div className="text-cream-dim text-sm mt-1">{tr(lang, "points", "Punkte")}</div>
           </div>
           <div className="grid grid-cols-3 gap-3 max-w-sm mx-auto">
-            <Stat value={`${correct}/${answered}`} label="Correct" />
-            <Stat value={`${accuracy}%`} label="Accuracy" />
-            <Stat value={`🔥 ${bestCombo}`} label="Best combo" />
+            <Stat value={`${correct}/${answered}`} label={tr(lang, "Correct", "Richtig")} />
+            <Stat value={`${accuracy}%`} label={tr(lang, "Accuracy", "Genauigkeit")} />
+            <Stat value={`🔥 ${bestCombo}`} label={tr(lang, "Best combo", "Beste Combo")} />
           </div>
           {correct > 0 && (
             <div className="text-sm inline-block px-4 py-2 rounded-full" style={{ background: "var(--bordeaux-deep)" }}>
-              <b className="text-gold-bright">+{correct} XP</b> earned · {answered} cards reviewed ✓
+              <b className="text-gold-bright">+{correct} XP</b> {tr(lang, "earned", "erhalten")} · {answered} {tr(lang, "cards reviewed", "Karten wiederholt")} ✓
             </div>
           )}
           <div className="flex items-center justify-center gap-3 pt-1">
-            <button onClick={start} className="btn-gold px-6 py-3 font-bold">Play again 🚀</button>
-            <Link href="/dashboard" className="btn-outline px-6 py-3">Done</Link>
+            <button onClick={start} className="btn-gold px-6 py-3 font-bold">{tr(lang, "Play again 🚀", "Nochmal 🚀")}</button>
+            <Link href="/dashboard" className="btn-outline px-6 py-3">{tr(lang, "Done", "Fertig")}</Link>
           </div>
         </div>
       )}
@@ -309,15 +310,15 @@ export default function GamePage() {
       {(phase === "intro" || phase === "over") && board.length > 0 && (
         <div className="card p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold flex items-center gap-2">🏆 This week&apos;s leaderboard</h3>
-            <span className="text-[11px] text-cream-dim">resets Monday</span>
+            <h3 className="font-bold flex items-center gap-2">{tr(lang, "🏆 This week’s leaderboard", "🏆 Bestenliste dieser Woche")}</h3>
+            <span className="text-[11px] text-cream-dim">{tr(lang, "resets Monday", "Reset am Montag")}</span>
           </div>
           <div className="space-y-1.5">
             {board.map((r) => (
               <div key={`${r.rank}-${r.name}`} className="flex items-center gap-3 px-3 py-2 rounded-lg"
                 style={{ background: r.isMe ? "var(--bordeaux)" : "var(--bordeaux-deep)", color: r.isMe ? "#fff" : "var(--cream)" }}>
                 <span className="w-7 text-center font-bold shrink-0">{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : r.rank}</span>
-                <span className="flex-1 font-semibold truncate">{r.name}{r.isMe && <span className="opacity-80 font-normal"> (you)</span>}</span>
+                <span className="flex-1 font-semibold truncate">{r.name}{r.isMe && <span className="opacity-80 font-normal"> {tr(lang, "(you)", "(du)")}</span>}</span>
                 <span className="tabular-nums font-bold">{r.score}</span>
               </div>
             ))}

@@ -7,6 +7,7 @@ import { getAccess } from "@/lib/access";
 import type { Card, Deck } from "@/lib/types";
 import Paywall from "@/components/Paywall";
 import WordList from "@/components/WordList";
+import { useLang, tr } from "@/lib/i18n";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
 
@@ -14,6 +15,7 @@ const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
 // eines Decks werden erst beim Aufklappen geladen (schont die Ladezeit bei
 // tausenden Karten). Aussprache nur per Play-Button.
 export default function WordsPage() {
+  const { lang } = useLang();
   const [decks, setDecks] = useState<Deck[]>([]);
   const [loading, setLoading] = useState(true);
   const [blocked, setBlocked] = useState(false);
@@ -45,19 +47,19 @@ export default function WordsPage() {
     }
   }
 
-  if (blocked) return <Paywall title="Unlock the vocabulary list" />;
-  if (loading) return <p className="text-sm text-cream-dim">Loading…</p>;
+  if (blocked) return <Paywall title={tr(lang, "Unlock the vocabulary list", "Die Vokabelliste freischalten")} />;
+  if (loading) return <p className="text-sm text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>;
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Vocabulary 🔊</h1>
+        <h1 className="text-2xl font-bold">{tr(lang, "Vocabulary 🔊", "Vokabeln 🔊")}</h1>
         <p className="text-cream-dim text-sm mt-1">
-          All words by topic. Tap a word — or its example sentence — to hear the pronunciation.
+          {tr(lang, "All words by topic. Tap a word — or its example sentence — to hear the pronunciation.", "Alle Wörter nach Thema. Tippe ein Wort – oder seinen Beispielsatz – an, um die Aussprache zu hören.")}
         </p>
       </div>
 
-      {decks.length === 0 && <p className="text-sm text-cream-dim">No topics yet.</p>}
+      {decks.length === 0 && <p className="text-sm text-cream-dim">{tr(lang, "No topics yet.", "Noch keine Themen.")}</p>}
 
       {LEVELS.map((lv) => {
         const group = decks.filter((d) => d.level === lv);
@@ -77,12 +79,12 @@ export default function WordsPage() {
                     className="w-full flex items-center justify-between gap-3 p-4 text-left transition hover:bg-gold/5"
                   >
                     <span className="font-semibold text-cream">{d.title}</span>
-                    <span className="text-cream-dim text-sm shrink-0">{open ? "▲ hide" : "▼ show"}</span>
+                    <span className="text-cream-dim text-sm shrink-0">{open ? tr(lang, "▲ hide", "▲ ausblenden") : tr(lang, "▼ show", "▼ anzeigen")}</span>
                   </button>
                   {open && (
                     <div className="px-4 pb-4">
                       {loadingDeck === d.id
-                        ? <p className="text-sm text-cream-dim">Loading…</p>
+                        ? <p className="text-sm text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>
                         : <WordList cards={cardsByDeck[d.id] ?? []} />}
                     </div>
                   )}

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Exercise } from "@/lib/data";
+import { useLang, tr } from "@/lib/i18n";
 
 // Antwort-Normalisierung für Lückentext (Groß/Klein, Leerzeichen, End-Satzzeichen egal).
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!?,;:]+$/, "");
@@ -18,15 +19,16 @@ function shuffle<T>(arr: T[], seed: number): T[] {
   return a;
 }
 
-const TYPE_LABEL: Record<Exercise["type"], string> = {
-  mc: "Choose the correct answer",
-  gap: "Fill in the gap",
-  order: "Put the words in the right order",
-  match: "Match the pairs",
-  categorize: "Sort into the right category",
+const TYPE_LABEL: Record<Exercise["type"], { en: string; de: string }> = {
+  mc: { en: "Choose the correct answer", de: "Wähle die richtige Antwort" },
+  gap: { en: "Fill in the gap", de: "Fülle die Lücke" },
+  order: { en: "Put the words in the right order", de: "Bring die Wörter in die richtige Reihenfolge" },
+  match: { en: "Match the pairs", de: "Ordne die Paare zu" },
+  categorize: { en: "Sort into the right category", de: "Sortiere in die richtige Kategorie" },
 };
 
 export default function Exercises({ items, onDone }: { items: Exercise[]; onDone: (correct: number, total: number) => void }) {
+  const { lang } = useLang();
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [checked, setChecked] = useState(false);
@@ -112,7 +114,7 @@ export default function Exercises({ items, onDone }: { items: Exercise[]; onDone
   return (
     <div className="card p-6 space-y-4">
       <div className="flex justify-between gap-3 text-sm text-cream-dim">
-        <span>{TYPE_LABEL[ex.type]}</span>
+        <span>{tr(lang, TYPE_LABEL[ex.type].en, TYPE_LABEL[ex.type].de)}</span>
         <span className="shrink-0 whitespace-nowrap">{idx + 1} / {items.length}</span>
       </div>
 
@@ -168,7 +170,7 @@ export default function Exercises({ items, onDone }: { items: Exercise[]; onDone
       {ex.type === "order" && (
         <div className="space-y-3">
           <div className={`min-h-[3rem] rounded-lg border border-dashed border-gold/30 p-2 flex flex-wrap gap-2 ${checked ? (lastCorrect ? "bg-green-400/10" : "bg-red-accent/10") : ""}`}>
-            {placed.length === 0 && <span className="text-cream-dim text-sm self-center px-1">Tap the words below…</span>}
+            {placed.length === 0 && <span className="text-cream-dim text-sm self-center px-1">{tr(lang, "Tap the words below…", "Tippe unten auf die Wörter…")}</span>}
             {placed.map((p, pi) => (
               <button key={pi} disabled={checked} onClick={() => setPlaced(placed.filter((_, k) => k !== pi))} className="px-3 py-1.5 rounded-lg bg-gold/20 border border-gold/40 text-sm">
                 {orderTokens[p].word}
@@ -204,7 +206,7 @@ export default function Exercises({ items, onDone }: { items: Exercise[]; onDone
                   onChange={(e) => setAssign({ ...assign, [i]: e.target.value })}
                   className={`flex-1 rounded-lg bg-bordeaux-deep/60 border px-2 py-2 outline-none text-sm ${ok ? "border-green-400" : wrong ? "border-red-accent" : "border-gold/30 focus:border-gold"}`}
                 >
-                  <option value="" disabled>Choose…</option>
+                  <option value="" disabled>{tr(lang, "Choose…", "Auswählen…")}</option>
                   {matchRights.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
                 {checked && wrong && <span className="text-xs text-green-700 shrink-0">✓ {p.right}</span>}
@@ -248,12 +250,12 @@ export default function Exercises({ items, onDone }: { items: Exercise[]; onDone
           <div className="flex items-center gap-2 font-bold">
             <span className="text-2xl">{lastCorrect ? "✅" : "❌"}</span>
             <span className={lastCorrect ? "text-green-700" : "text-red-700"}>
-              {lastCorrect ? "Correct!" : "Not quite"}
+              {lastCorrect ? tr(lang, "Correct!", "Richtig!") : tr(lang, "Not quite", "Nicht ganz")}
             </span>
           </div>
           {!lastCorrect && (
             <p className="mt-2 text-sm">
-              <span className="text-cream-dim">Correct answer: </span>
+              <span className="text-cream-dim">{tr(lang, "Correct answer: ", "Richtige Antwort: ")}</span>
               <span className="text-green-700 font-semibold">{solutionText()}</span>
             </p>
           )}
@@ -263,10 +265,10 @@ export default function Exercises({ items, onDone }: { items: Exercise[]; onDone
 
       {/* Steuerung */}
       {!checked ? (
-        <button onClick={check} disabled={!ready()} className="btn-gold px-6 py-2.5 w-full disabled:opacity-40">Check answer</button>
+        <button onClick={check} disabled={!ready()} className="btn-gold px-6 py-2.5 w-full disabled:opacity-40">{tr(lang, "Check answer", "Antwort prüfen")}</button>
       ) : (
         <button onClick={next} className="btn-gold px-6 py-2.5 w-full">
-          {idx + 1 < items.length ? "Next" : "Finish exercises"}
+          {idx + 1 < items.length ? tr(lang, "Next", "Weiter") : tr(lang, "Finish exercises", "Übungen abschließen")}
         </button>
       )}
     </div>

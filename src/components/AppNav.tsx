@@ -5,34 +5,35 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo from "./Logo";
+import LangToggle from "./LangToggle";
 import { createClient } from "@/lib/supabase/client";
+import { useLang, tr } from "@/lib/i18n";
 
+// Nur noch VIER Haupt-Reiter (roter Faden). Die früheren Einzelseiten leben jetzt
+// in den Hubs „Mein Weg" (/lernen) und „Live & Prüfung" (/live). `match` steuert
+// den Aktiv-Status, damit auch die Unterseiten den passenden Reiter markieren.
 const links = [
-  { href: "/dashboard", label: "Overview", icon: "🏠" },
-  { href: "/lessons", label: "Lessons", icon: "🎬" },
-  { href: "/training", label: "Training", icon: "🎓" },
-  { href: "/exams", label: "Exam prep", icon: "📝" },
-  { href: "/course", label: "Weekend Course", icon: "📅" },
-  { href: "/booking", label: "1-on-1 lessons", icon: "🗓️" },
-  { href: "/decks", label: "Flashcards", icon: "🗂️" },
-  { href: "/words", label: "Vocabulary", icon: "🔊" },
-  { href: "/game", label: "Word Rocket", icon: "🚀" },
-  { href: "/stories", label: "Stories", icon: "📖" },
-  { href: "/check", label: "Where you stand", icon: "🧭" },
-  { href: "/profile", label: "Profile", icon: "👤" },
+  { href: "/dashboard", en: "Today", de: "Heute", icon: "🏠", match: ["/dashboard"] },
+  { href: "/lernen", en: "My path", de: "Mein Weg", icon: "🧭", match: ["/lernen", "/lessons", "/training", "/decks", "/stories", "/game", "/check", "/review", "/study", "/words"] },
+  { href: "/live", en: "Live & exams", de: "Live & Prüfung", icon: "🎓", match: ["/live", "/booking", "/course", "/exams", "/exam"] },
+  { href: "/profile", en: "Profile", de: "Profil", icon: "👤", match: ["/profile"] },
 ];
 
 // Nur für Lehrer sichtbar:
 const teacherLinks = [
-  { href: "/admin", label: "Teacher area", icon: "🛠️" },
-  { href: "/buchhaltung", label: "Buchhaltung", icon: "📒" },
+  { href: "/admin", en: "Teacher area", de: "Lehrerbereich", icon: "🛠️", match: ["/admin"] },
+  { href: "/buchhaltung", en: "Buchhaltung", de: "Buchhaltung", icon: "📒", match: ["/buchhaltung"] },
 ];
+
+function isActive(path: string, match: string[]) {
+  return match.some((m) => path === m || path.startsWith(m + "/"));
+}
 
 export default function AppNav() {
   const path = usePathname();
   const router = useRouter();
+  const { lang } = useLang();
   const [isTeacher, setIsTeacher] = useState(false);
-  const [isDemo, setIsDemo] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState("");
 
   useEffect(() => {
@@ -41,14 +42,11 @@ export default function AppNav() {
       if (!user) return;
       const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
       setIsTeacher(Boolean(data?.is_teacher));
-      setIsDemo(Boolean(data?.is_demo));
       setAvatarUrl((data?.avatar_url as string) ?? "");
     });
   }, []);
 
-  // Demo-Konto (kein-Login-Link): Buchung ausblenden.
-  const base = isDemo ? links.filter((l) => l.href !== "/booking") : links;
-  const visibleLinks = isTeacher ? [...base, ...teacherLinks] : base;
+  const visibleLinks = isTeacher ? [...links, ...teacherLinks] : links;
 
   async function signOut() {
     await createClient().auth.signOut();
@@ -63,7 +61,7 @@ export default function AppNav() {
       </div>
       <nav className="flex md:flex-col gap-1.5 overflow-x-auto">
         {visibleLinks.map((l) => {
-          const active = path === l.href || path.startsWith(l.href + "/");
+          const active = isActive(path, l.match);
           return (
             <Link
               key={l.href}
@@ -79,15 +77,16 @@ export default function AppNav() {
               ) : (
                 <span className="text-xl">{l.icon}</span>
               )}
-              <span>{l.label}</span>
+              <span>{tr(lang, l.en, l.de)}</span>
             </Link>
           );
         })}
       </nav>
-      <div className="hidden md:block mt-8 pt-4 border-t border-gold/15">
+      <div className="hidden md:flex items-center justify-between mt-8 pt-4 border-t border-gold/15">
         <button onClick={signOut} className="text-sm text-cream-dim hover:text-cream">
-          ← Sign out
+          {tr(lang, "← Sign out", "← Abmelden")}
         </button>
+        <LangToggle />
       </div>
     </aside>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getMyOpenConversation, sendStudentReply, type Message } from "@/lib/conversations";
+import { useLang, tr } from "@/lib/i18n";
 
 // Schüler-Ansicht: Wenn der Lehrer geschrieben hat, erscheint nach dem Login
 // oben ein Banner „Message from Marvin". Aufklappen -> Verlauf + Antwortfeld.
@@ -13,6 +14,7 @@ function readDismissed(): Record<string, string> {
 }
 
 export default function ConversationWidget() {
+  const { lang } = useLang();
   const [convId, setConvId] = useState<string | null>(null);
   const [lastMsgAt, setLastMsgAt] = useState<string>("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -65,10 +67,10 @@ export default function ConversationWidget() {
     <div style={{ background: "var(--bordeaux-soft)", color: "var(--cream)" }}>
       <div className="w-full px-4 py-2.5 text-sm flex items-center justify-center gap-3">
         <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 min-w-0">
-          <span className="truncate">💬 <b>Message from Marvin</b>{lastTeacher && !open ? ` — ${truncate(lastTeacher.body, 50)}` : ""}</span>
-          <span className="opacity-70 shrink-0">{open ? "▲" : "▼ reply"}</span>
+          <span className="truncate">💬 <b>{tr(lang, "Message from Marvin", "Nachricht von Marvin")}</b>{lastTeacher && !open ? ` — ${truncate(lastTeacher.body, 50)}` : ""}</span>
+          <span className="opacity-70 shrink-0">{open ? "▲" : `▼ ${tr(lang, "reply", "antworten")}`}</span>
         </button>
-        <button onClick={dismiss} aria-label="Dismiss" title="Dismiss" className="opacity-70 hover:opacity-100 shrink-0">✕</button>
+        <button onClick={dismiss} aria-label={tr(lang, "Dismiss", "Schließen")} title={tr(lang, "Dismiss", "Schließen")} className="opacity-70 hover:opacity-100 shrink-0">✕</button>
       </div>
       {open && (
         <div className="px-4 pb-3 max-w-2xl mx-auto w-full">
@@ -91,11 +93,11 @@ export default function ConversationWidget() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") send(); }}
-              placeholder="Write a reply…"
+              placeholder={tr(lang, "Write a reply…", "Antwort schreiben…")}
               className="flex-1 rounded-lg border border-gold/25 px-3 py-2 text-sm outline-none focus:border-gold"
               style={{ background: "rgba(0,0,0,0.22)", color: "var(--cream)" }}
             />
-            <button onClick={send} disabled={sending} className="btn-gold px-4 py-2 text-sm disabled:opacity-50 shrink-0">Send</button>
+            <button onClick={send} disabled={sending} className="btn-gold px-4 py-2 text-sm disabled:opacity-50 shrink-0">{tr(lang, "Send", "Senden")}</button>
           </div>
         </div>
       )}

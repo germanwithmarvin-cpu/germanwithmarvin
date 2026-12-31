@@ -5,11 +5,13 @@ import { getAccess, isCodeRedeemer } from "@/lib/access";
 import { checkoutUrl, discountCheckoutUrl, priceLabel, discountPriceLabel, hasDiscountLink } from "@/lib/config";
 import { appendRef } from "@/lib/referral";
 import { createClient } from "@/lib/supabase/client";
+import { useLang, tr } from "@/lib/i18n";
 
 // Schmales, dezentes Banner oben während eines laufenden Trials. Zeigt
 // verbleibende Tage + führt zum Checkout. Preis: $39 (Self-Service-Trial) bzw.
 // $19 nur für Code-Nutzer (Preply/Skool).
 export default function TrialBanner() {
+  const { lang } = useLang();
   const [days, setDays] = useState<number | null>(null);
   const [href, setHref] = useState("#");
   const [price, setPrice] = useState(priceLabel());
@@ -40,9 +42,9 @@ export default function TrialBanner() {
           border: "1px solid color-mix(in srgb, var(--gold) 40%, transparent)",
         }}
       >
-        🎁 Free trial — <b className="text-gold-bright">{days} day{days === 1 ? "" : "s"} left</b>.{" "}
+        🎁 {tr(lang, "Free trial", "Gratis-Test")} — <b className="text-gold-bright">{days} {tr(lang, `day${days === 1 ? "" : "s"} left`, `Tag${days === 1 ? "" : "e"} übrig`)}</b>.{" "}
         <a href={href} className="underline underline-offset-2 hover:opacity-90">
-          Keep your access for {price}/mo →
+          {tr(lang, `Keep your access for ${price}/mo`, `Behalte deinen Zugang für ${price}/Mon`)} →
         </a>
       </p>
     </div>

@@ -12,15 +12,17 @@ import Paywall from "@/components/Paywall";
 import TrialLimitWall from "@/components/TrialLimitWall";
 import { useDailyLimit, isTrialAccess, DAILY_LIMITS } from "@/lib/trialLimits";
 import WordList from "@/components/WordList";
+import { useLang, tr } from "@/lib/i18n";
 
-const RATINGS: { key: Rating; label: string; cls: string; hot: string }[] = [
-  { key: "again", label: "Again", cls: "btn-again", hot: "1" },
-  { key: "hard", label: "Hard", cls: "btn-hard", hot: "2" },
-  { key: "good", label: "Good", cls: "btn-good", hot: "3" },
-  { key: "easy", label: "Easy", cls: "btn-easy", hot: "4" },
+const RATINGS: { key: Rating; en: string; de: string; cls: string; hot: string }[] = [
+  { key: "again", en: "Again", de: "Nochmal", cls: "btn-again", hot: "1" },
+  { key: "hard", en: "Hard", de: "Schwer", cls: "btn-hard", hot: "2" },
+  { key: "good", en: "Good", de: "Gut", cls: "btn-good", hot: "3" },
+  { key: "easy", en: "Easy", de: "Leicht", cls: "btn-easy", hot: "4" },
 ];
 
 export default function StudyPage() {
+  const { lang } = useLang();
   const params = useParams<{ deckId: string }>();
   const deckId = params.deckId;
   const isMarked = deckId === "marked";
@@ -193,8 +195,8 @@ export default function StudyPage() {
     if (window.matchMedia?.("(pointer: fine)").matches) typeBox.current?.focus();
   }, [current, mode, revealed]);
 
-  if (blocked) return <Paywall title="This level needs a membership" />;
-  if (loading) return <p className="text-cream-dim">Loading…</p>;
+  if (blocked) return <Paywall title={tr(lang, "This level needs a membership", "Dieses Level braucht eine Mitgliedschaft")} />;
+  if (loading) return <p className="text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>;
 
   // Trial-Tageslimit erreicht -> warme Upgrade-Wand statt der naechsten Karte.
   if (isTrial && usage.cards >= DAILY_LIMITS.cards) {
@@ -206,31 +208,31 @@ export default function StudyPage() {
       <div className="text-center max-w-md mx-auto mt-16">
         <div className="text-5xl">{isMarked ? "🔖" : "🎉"}</div>
         <h1 className="text-2xl font-bold mt-4">
-          {isMarked && total === 0 ? "No marked cards"
-            : isLearned && total === 0 ? "Nothing learned yet"
-            : isToday && total === 0 ? "All caught up!"
-            : isToday ? "Daily review done!"
-            : isLearned ? "Review complete!"
-            : "You know them all!"}
+          {isMarked && total === 0 ? tr(lang, "No marked cards", "Keine markierten Karten")
+            : isLearned && total === 0 ? tr(lang, "Nothing learned yet", "Noch nichts gelernt")
+            : isToday && total === 0 ? tr(lang, "All caught up!", "Alles erledigt!")
+            : isToday ? tr(lang, "Daily review done!", "Tägliche Wiederholung erledigt!")
+            : isLearned ? tr(lang, "Review complete!", "Wiederholung abgeschlossen!")
+            : tr(lang, "You know them all!", "Du kannst sie alle!")}
         </h1>
         <p className="text-cream-dim mt-2">
-          {isMarked && total === 0 ? "You haven't marked any cards yet. Tap 🔖 while studying to save tricky cards here."
-            : isLearned && total === 0 ? "Study some topics first — cards you know will appear here to review."
-            : isToday && total === 0 ? "Nothing is due right now. New cards unlock each day — come back tomorrow."
-            : isToday ? `You finished today's ${total} card${total === 1 ? "" : "s"} (${reviewedCount} reviews). See you tomorrow!`
-            : isLearned ? `You reviewed ${total} learned card${total === 1 ? "" : "s"} (${reviewedCount} reviews). Nicely kept fresh!`
-            : `You worked through ${total} card${total === 1 ? "" : "s"} until every one was solid (${reviewedCount} reviews). Great work!`}
+          {isMarked && total === 0 ? tr(lang, "You haven't marked any cards yet. Tap 🔖 while studying to save tricky cards here.", "Du hast noch keine Karten markiert. Tippe beim Lernen auf 🔖, um schwierige Karten hier zu speichern.")
+            : isLearned && total === 0 ? tr(lang, "Study some topics first — cards you know will appear here to review.", "Lerne zuerst ein paar Themen – Karten, die du kannst, erscheinen hier zum Wiederholen.")
+            : isToday && total === 0 ? tr(lang, "Nothing is due right now. New cards unlock each day — come back tomorrow.", "Gerade ist nichts fällig. Jeden Tag kommen neue Karten frei – komm morgen wieder.")
+            : isToday ? tr(lang, `You finished today's ${total} card${total === 1 ? "" : "s"} (${reviewedCount} reviews). See you tomorrow!`, `Du hast heute ${total} Karte${total === 1 ? "" : "n"} geschafft (${reviewedCount} Wiederholungen). Bis morgen!`)
+            : isLearned ? tr(lang, `You reviewed ${total} learned card${total === 1 ? "" : "s"} (${reviewedCount} reviews). Nicely kept fresh!`, `Du hast ${total} gelernte Karte${total === 1 ? "" : "n"} wiederholt (${reviewedCount} Wiederholungen). Schön frisch gehalten!`)
+            : tr(lang, `You worked through ${total} card${total === 1 ? "" : "s"} until every one was solid (${reviewedCount} reviews). Great work!`, `Du hast ${total} Karte${total === 1 ? "" : "n"} durchgearbeitet, bis jede saß (${reviewedCount} Wiederholungen). Super gemacht!`)}
         </p>
-        {bestCombo >= 3 && total > 0 && <p className="text-gold-bright mt-3 font-semibold">🔥 Best streak this session: {bestCombo} in a row</p>}
+        {bestCombo >= 3 && total > 0 && <p className="text-gold-bright mt-3 font-semibold">{tr(lang, `🔥 Best streak this session: ${bestCombo} in a row`, `🔥 Beste Serie in dieser Sitzung: ${bestCombo} am Stück`)}</p>}
         <div className="flex gap-3 justify-center mt-6">
-          <Link href="/decks" className="btn-outline px-4 py-2 text-sm">Back to decks</Link>
-          <Link href="/dashboard" className="btn-gold px-4 py-2 text-sm">Dashboard</Link>
+          <Link href="/decks" className="btn-outline px-4 py-2 text-sm">{tr(lang, "Back to decks", "Zurück zu den Kartenstapeln")}</Link>
+          <Link href="/dashboard" className="btn-gold px-4 py-2 text-sm">{tr(lang, "Dashboard", "Übersicht")}</Link>
         </div>
 
         {sessionCards.length > 0 && (
           <div className="mt-8 card p-4 text-left">
-            <div className="text-sm font-semibold text-cream mb-1">🔊 Words from this set</div>
-            <p className="text-xs text-cream-dim mb-2">Tap a word or its example to hear the pronunciation.</p>
+            <div className="text-sm font-semibold text-cream mb-1">{tr(lang, "🔊 Words from this set", "🔊 Wörter aus diesem Set")}</div>
+            <p className="text-xs text-cream-dim mb-2">{tr(lang, "Tap a word or its example to hear the pronunciation.", "Tippe ein Wort oder sein Beispiel an, um die Aussprache zu hören.")}</p>
             <div className="max-h-80 overflow-y-auto pr-1">
               <WordList cards={sessionCards} />
             </div>
@@ -243,8 +245,8 @@ export default function StudyPage() {
   return (
     <div>
       <div className="flex items-center justify-between text-sm text-cream-dim mb-4">
-        <Link href="/decks" className="hover:text-cream">← Decks</Link>
-        <span>{mastered} / {total} mastered · {queue.length} left</span>
+        <Link href="/decks" className="hover:text-cream">{tr(lang, "← Decks", "← Kartenstapel")}</Link>
+        <span>{mastered} / {total} {tr(lang, "mastered", "gemeistert")} · {queue.length} {tr(lang, "left", "übrig")}</span>
       </div>
 
       <div className="max-w-xl mx-auto h-2 rounded-full bg-bordeaux-deep/60 mb-4">
@@ -254,31 +256,31 @@ export default function StudyPage() {
       {/* Trial: Tageskontingent sichtbar machen (baut sanfte Vorfreude/Dringlichkeit auf) */}
       {isTrial && (
         <div className="max-w-xl mx-auto mb-3 text-center text-xs text-cream-dim">
-          Free trial · <span className="text-cream font-medium">{Math.max(0, DAILY_LIMITS.cards - usage.cards)}</span> of {DAILY_LIMITS.cards} daily cards left
+          {tr(lang, "Free trial", "Gratis-Test")} · <span className="text-cream font-medium">{Math.max(0, DAILY_LIMITS.cards - usage.cards)}</span> {tr(lang, `of ${DAILY_LIMITS.cards} daily cards left`, `von ${DAILY_LIMITS.cards} Tageskarten übrig`)}
         </div>
       )}
 
       {/* Richtung + markieren */}
       <div className="max-w-xl mx-auto flex gap-3 mb-3">
-        <button onClick={() => setDirection((d) => (d === "de-en" ? "en-de" : "de-en"))} className="btn-outline flex-1 py-3 font-medium flex items-center justify-center gap-2" title="Switch question direction">
+        <button onClick={() => setDirection((d) => (d === "de-en" ? "en-de" : "de-en"))} className="btn-outline flex-1 py-3 font-medium flex items-center justify-center gap-2" title={tr(lang, "Switch question direction", "Abfragerichtung wechseln")}>
           <span className="text-xl">🔄</span>
-          <span>{direction === "de-en" ? "German → English" : "English → German"}</span>
+          <span>{direction === "de-en" ? tr(lang, "German → English", "Deutsch → Englisch") : tr(lang, "English → German", "Englisch → Deutsch")}</span>
         </button>
-        <button onClick={toggleFlagCurrent} className={`flex-1 py-3 font-medium flex items-center justify-center gap-2 rounded-xl ${current.state.flagged ? "btn-gold" : "btn-outline"}`} title={current.state.flagged ? "Remove mark (F)" : "Mark for later (F)"}>
+        <button onClick={toggleFlagCurrent} className={`flex-1 py-3 font-medium flex items-center justify-center gap-2 rounded-xl ${current.state.flagged ? "btn-gold" : "btn-outline"}`} title={current.state.flagged ? tr(lang, "Remove mark (F)", "Markierung entfernen (F)") : tr(lang, "Mark for later (F)", "Für später markieren (F)")}>
           <span className="text-xl">🔖</span>
-          <span>{current.state.flagged ? "Marked" : "Mark for later"}</span>
+          <span>{current.state.flagged ? tr(lang, "Marked", "Markiert") : tr(lang, "Mark for later", "Für später markieren")}</span>
         </button>
       </div>
 
       {/* Abfrage-Modus */}
       <div className="max-w-xl mx-auto mb-3 grid grid-cols-3 gap-1 p-1 rounded-xl bg-bordeaux-deep/40 border border-gold/15">
-        {([["flip", "🔁 Flip"], ["type", "⌨️ Type"], ["choose", "🔀 Choose"]] as const).map(([m, label]) => (
+        {([["flip", "🔁 Flip", "🔁 Umdrehen"], ["type", "⌨️ Type", "⌨️ Tippen"], ["choose", "🔀 Choose", "🔀 Auswählen"]] as const).map(([m, en, de]) => (
           <button
             key={m}
             onClick={() => { setMode(m); setRevealed(false); setTyped(""); setChosen(null); }}
             className={`py-1.5 rounded-lg text-sm font-medium transition ${mode === m ? "btn-gold" : "text-cream-dim hover:text-cream"}`}
           >
-            {label}
+            {tr(lang, en, de)}
           </button>
         ))}
       </div>
@@ -287,10 +289,10 @@ export default function StudyPage() {
       <div className="max-w-xl mx-auto h-7 mb-1 flex items-center justify-center">
         {combo >= 2 && (
           <span key={comboKick} className="combo-pulse inline-flex items-center gap-1.5 text-sm font-bold text-gold-bright">
-            🔥 {combo} in a row{combo >= 5 && " · on fire!"}
+            🔥 {combo} {tr(lang, "in a row", "am Stück")}{combo >= 5 && tr(lang, " · on fire!", " · du brennst!")}
           </span>
         )}
-        {isMarked && combo < 2 && <span className="text-sm text-gold-bright">🔖 Studying your marked cards</span>}
+        {isMarked && combo < 2 && <span className="text-sm text-gold-bright">{tr(lang, "🔖 Studying your marked cards", "🔖 Du lernst deine markierten Karten")}</span>}
       </div>
 
       {/* Karte (klick zum Umdrehen) + Funken-Burst */}
@@ -304,11 +306,11 @@ export default function StudyPage() {
       <div className="max-w-xl mx-auto mt-6">
         {!revealed ? (
           mode === "flip" ? (
-            <button onClick={() => setRevealed(true)} className="btn-gold w-full py-3">Show answer <span className="opacity-70 text-sm">(Space)</span></button>
+            <button onClick={() => setRevealed(true)} className="btn-gold w-full py-3">{tr(lang, "Show answer", "Lösung zeigen")} <span className="opacity-70 text-sm">(Space)</span></button>
           ) : mode === "type" ? (
             <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) submitAnswer(typed); }} className="flex gap-2">
-              <input ref={typeBox} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Type the ${direction === "en-de" ? "German" : "English"} answer…`} className="flex-1 rounded-xl bg-bordeaux-deep/60 border border-gold/25 px-4 py-3 outline-none focus:border-gold" />
-              <button type="submit" disabled={!typed.trim()} className="btn-gold px-6 disabled:opacity-50">Check</button>
+              <input ref={typeBox} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tr(lang, `Type the ${direction === "en-de" ? "German" : "English"} answer…`, `Tippe die ${direction === "en-de" ? "deutsche" : "englische"} Antwort…`)} className="flex-1 rounded-xl bg-bordeaux-deep/60 border border-gold/25 px-4 py-3 outline-none focus:border-gold" />
+              <button type="submit" disabled={!typed.trim()} className="btn-gold px-6 disabled:opacity-50">{tr(lang, "Check", "Prüfen")}</button>
             </form>
           ) : (
             <div className="grid sm:grid-cols-2 gap-2">
@@ -323,13 +325,13 @@ export default function StudyPage() {
           <>
             {(mode === "type" || mode === "choose") && chosen !== null && (
               <div className={`text-center text-sm mb-3 ${checkTyped(chosen, correctAnswer) ? "text-green-700" : "text-red-700"}`}>
-                {checkTyped(chosen, correctAnswer) ? "✓ Correct!" : <>✗ You answered “{chosen}” — correct: <b>{correctAnswer}</b></>}
+                {checkTyped(chosen, correctAnswer) ? tr(lang, "✓ Correct!", "✓ Richtig!") : <>✗ {tr(lang, "You answered", "Deine Antwort:")} “{chosen}” — {tr(lang, "correct:", "richtig:")} <b>{correctAnswer}</b></>}
               </div>
             )}
             <div className="grid grid-cols-4 gap-2">
               {RATINGS.map((r) => (
                 <button key={r.key} onClick={() => rate(r.key)} disabled={saving} className={`${r.cls} py-3 px-1 flex flex-col items-center disabled:opacity-50`}>
-                  <span className="text-sm">{r.label} <span className="opacity-60 text-xs">{r.hot}</span></span>
+                  <span className="text-sm">{tr(lang, r.en, r.de)} <span className="opacity-60 text-xs">{r.hot}</span></span>
                   <span className="text-xs opacity-80">{previews[r.key]}</span>
                 </button>
               ))}

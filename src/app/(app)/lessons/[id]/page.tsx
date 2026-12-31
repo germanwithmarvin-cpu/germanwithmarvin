@@ -13,6 +13,7 @@ import Paywall from "@/components/Paywall";
 import TrialLimitWall from "@/components/TrialLimitWall";
 import { useDailyLimit, isTrialAccess } from "@/lib/trialLimits";
 import { getUnitForLesson, type Unit as TrainingUnit } from "@/lib/training";
+import { useLang, tr } from "@/lib/i18n";
 
 // Alte Multiple-Choice-Quizze weiter unterstützen: in Aufgaben umwandeln.
 function quizToExercises(quiz: Lesson["quiz"]): Exercise[] {
@@ -29,6 +30,7 @@ function quizToExercises(quiz: Lesson["quiz"]): Exercise[] {
 export default function LessonPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { lang } = useLang();
   const [lesson, setLesson] = useState<Lesson | undefined>(undefined);
   const [nextLesson, setNextLesson] = useState<Lesson | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -50,27 +52,28 @@ export default function LessonPage() {
     if (!params.id) return;
     let cancelled = false;
     (async () => {
-      const access = await getAccess();
+      const [access, all] = await Promise.all([getAccess(), getLessons()]);
       if (cancelled) return;
-      if (access.tier !== "full") { setGate("blocked"); return; }
-      // Trial: dieses Video als eines der 5 taeglichen buchen (erneutes Ansehen
-      // desselben Videos ist gratis). Kontingent voll -> warme Upgrade-Wand.
-      if (isTrialAccess(access) && !claim("videos", params.id)) {
+      const i = all.findIndex((l) => l.id === params.id);
+      const lsn = i >= 0 ? all[i] : undefined;
+      setLesson(lsn);
+      setNextLesson(i >= 0 ? all[i + 1] : undefined);
+      setLoading(false);
+
+      // Gratis-Lektionen (erste je Level + Intro) sind auch ohne Abo offen.
+      // Ist die Lektion gesperrt, liefert getLessons() sie per RLS gar nicht
+      // zurück (lsn undefined) -> Paywall statt "nicht gefunden".
+      const unlocked = access.tier === "full" || Boolean(lsn?.isFree);
+      if (!unlocked) { setGate("blocked"); return; }
+      // Trial-Tageslimit (5 Videos) gilt nur für zahlende Trial-Nutzer und
+      // zählt Gratis-Lektionen nicht mit (erneutes Ansehen ist ohnehin gratis).
+      if (access.tier === "full" && isTrialAccess(access) && !lsn?.isFree && !claim("videos", params.id)) {
         setTrialExpiresAt(access.trialExpiresAt ?? null); setGate("limit"); return;
       }
       setGate("ok");
     })();
     return () => { cancelled = true; };
   }, [params.id, claim]);
-
-  useEffect(() => {
-    getLessons().then((all) => {
-      const i = all.findIndex((l) => l.id === params.id);
-      setLesson(i >= 0 ? all[i] : undefined);
-      setNextLesson(i >= 0 ? all[i + 1] : undefined);
-      setLoading(false);
-    });
-  }, [params.id]);
 
   useEffect(() => {
     if (!params.id) return;
@@ -83,15 +86,15 @@ export default function LessonPage() {
     return lesson.exercises.length > 0 ? lesson.exercises : quizToExercises(lesson.quiz);
   }, [lesson]);
 
-  if (loading || gate === "checking") return <p className="text-sm text-cream-dim">Loading lesson…</p>;
-  if (gate === "blocked") return <Paywall title="Unlock all video lessons" />;
+  if (loading || gate === "checking") return <p className="text-sm text-cream-dim">{tr(lang, "Loading lesson…", "Lädt Lektion…")}</p>;
+  if (gate === "blocked") return <Paywall title={tr(lang, "Unlock all video lessons", "Alle Video-Lektionen freischalten")} />;
   if (gate === "limit") return <TrialLimitWall kind="videos" trialExpiresAt={trialExpiresAt} />;
 
   if (!lesson) {
     return (
       <div className="space-y-4">
-        <p>Lesson not found.</p>
-        <Link href="/lessons" className="btn-outline px-4 py-2 inline-block">Back</Link>
+        <p>{tr(lang, "Lesson not found.", "Lektion nicht gefunden.")}</p>
+        <Link href="/lessons" className="btn-outline px-4 py-2 inline-block">{tr(lang, "Back", "Zurück")}</Link>
       </div>
     );
   }
@@ -122,15 +125,17 @@ export default function LessonPage() {
     setScore(null);
   }
 
-  const steps = exercisesOn ? ["1 · Watch", "2 · Practice", "3 · Done"] : ["1 · Watch", "2 · Done"];
+  const steps = exercisesOn
+    ? [tr(lang, "1 · Watch", "1 · Ansehen"), tr(lang, "2 · Practice", "2 · Üben"), tr(lang, "3 · Done", "3 · Fertig")]
+    : [tr(lang, "1 · Watch", "1 · Ansehen"), tr(lang, "2 · Done", "2 · Fertig")];
   const phase = finished ? steps.length : watched ? 2 : 1;
 
   return (
     <div className="space-y-6">
-      <Link href="/lessons" className="text-sm text-cream-dim hover:text-cream">← Learning path</Link>
+      <Link href="/lessons" className="text-sm text-cream-dim hover:text-cream">← {tr(lang, "Learning path", "Lernpfad")}</Link>
       <div>
         <h1 className="text-2xl font-bold">{lesson.title}</h1>
-        <p className="text-cream-dim text-sm mt-1">{lesson.level} · {lesson.durationMin} min · +{lesson.xp} XP</p>
+        <p className="text-cream-dim text-sm mt-1">{lesson.level} · {lesson.durationMin} {tr(lang, "min", "Min")} · +{lesson.xp} XP</p>
       </div>
 
       <div className="flex items-center gap-2 text-sm">
@@ -152,7 +157,7 @@ export default function LessonPage() {
       {/* PDF-Lernmaterial */}
       {!finished && lesson.materials.length > 0 && (
         <div className="card p-4">
-          <div className="text-sm font-medium mb-2">📄 Learning material</div>
+          <div className="text-sm font-medium mb-2">📄 {tr(lang, "Learning material", "Lernmaterial")}</div>
           <div className="flex flex-wrap gap-2">
             {lesson.materials.map((m) => (
               <a key={m.url} href={m.url} target="_blank" rel="noreferrer" className="btn-outline px-4 py-2 text-sm">
@@ -167,7 +172,9 @@ export default function LessonPage() {
           sonst steht kurz die falsche Beschriftung auf dem Knopf. */}
       {!watched && trainerChecked && (
         <button onClick={markWatched} className="btn-gold px-6 py-3 w-full">
-          {exercisesOn ? "I've watched it — start the exercises ✅" : "I've watched it — mark as complete ✅"}
+          {exercisesOn
+            ? tr(lang, "I've watched it — start the exercises ✅", "Hab's gesehen — Übungen starten ✅")
+            : tr(lang, "I've watched it — mark as complete ✅", "Hab's gesehen — als erledigt markieren ✅")}
         </button>
       )}
 
@@ -186,12 +193,13 @@ export default function LessonPage() {
           <div className="text-4xl shrink-0">🎓</div>
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] mb-1" style={{ color: "var(--bordeaux)" }}>
-              Now practise it
+              {tr(lang, "Now practise it", "Jetzt üben")}
             </div>
             <div className="font-bold text-lg leading-tight">{trainingUnit.title}</div>
             <p className="text-sm text-cream-dim mt-1">
-              The rule again in short, then {trainingUnit.subtitle ? trainingUnit.subtitle.toLowerCase() : "exercises"} — with an
-              explanation for every mistake, and your progress is saved.
+              {tr(lang, "The rule again in short, then ", "Die Regel nochmal kurz, dann ")}
+              {trainingUnit.subtitle ? trainingUnit.subtitle.toLowerCase() : tr(lang, "exercises", "Übungen")}
+              {tr(lang, " — with an explanation for every mistake, and your progress is saved.", " — mit Erklärung bei jedem Fehler, und dein Fortschritt wird gespeichert.")}
             </p>
           </div>
           <span className="text-gold-bright shrink-0 text-xl">→</span>
@@ -202,23 +210,23 @@ export default function LessonPage() {
       {finished && (
         <div className="card p-8 text-center space-y-5">
           <div className="text-5xl">🏆</div>
-          <h2 className="text-xl font-bold">Lesson complete!</h2>
+          <h2 className="text-xl font-bold">{tr(lang, "Lesson complete!", "Lektion abgeschlossen!")}</h2>
           <p className="text-cream-dim">
             {score
-              ? `You got ${score.correct} of ${score.total} right and earned +${lesson.xp} XP.`
-              : `Nicely done — you earned +${lesson.xp} XP.`}
+              ? tr(lang, `You got ${score.correct} of ${score.total} right and earned +${lesson.xp} XP.`, `${score.correct} von ${score.total} richtig — du hast +${lesson.xp} XP verdient.`)
+              : tr(lang, `Nicely done — you earned +${lesson.xp} XP.`, `Gut gemacht — du hast +${lesson.xp} XP verdient.`)}
           </p>
           {nextLesson ? (
             <button onClick={() => router.push(`/lessons/${nextLesson.id}`)} className="btn-gold px-8 py-3.5 text-lg w-full">
-              Continue to next lesson →
+              {tr(lang, "Continue to next lesson", "Weiter zur nächsten Lektion")} →
             </button>
           ) : (
             <button onClick={() => router.push("/dashboard")} className="btn-gold px-8 py-3.5 text-lg w-full">
-              Finish — back to overview
+              {tr(lang, "Finish — back to overview", "Fertig — zurück zur Übersicht")}
             </button>
           )}
           <button onClick={restart} className="text-sm text-cream-dim hover:text-cream underline underline-offset-4">
-            Repeat this lesson
+            {tr(lang, "Repeat this lesson", "Lektion wiederholen")}
           </button>
         </div>
       )}

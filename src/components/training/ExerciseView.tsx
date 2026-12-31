@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Exercise } from "@/lib/training";
 import SentenceSlots from "./SentenceSlots";
+import { useLang, tr } from "@/lib/i18n";
 
 // Darstellung einer Aufgabe. Der Elternteil hält den Antwort-Zustand:
 //   value  = aktuelle Antwort (bei "order": Bausteine mit \n getrennt)
@@ -56,6 +57,7 @@ function Choice({ ex, value, onChange, locked }: { ex: Exercise; value: string; 
 
 // Lückentext & Fehlersuche: freie Eingabe.
 function Typed({ ex, value, onChange, locked, correct }: { ex: Exercise; value: string; onChange: (v: string) => void; locked: boolean; correct: boolean }) {
+  const { lang } = useLang();
   // React verwendet dasselbe Eingabefeld für die naechste Aufgabe weiter, also
   // greift autoFocus nur beim allerersten Mal. Ohne diesen Griff steht der
   // Cursor ab Aufgabe zwei nicht mehr im Feld und das Getippte geht ins Leere.
@@ -73,7 +75,9 @@ function Typed({ ex, value, onChange, locked, correct }: { ex: Exercise; value: 
   return (
     <div className="space-y-4">
       <p className="text-xs uppercase tracking-widest text-cream-dim">
-        {ex.kind === "error" ? "Find the mistake and write the correct sentence" : "Fill in the gap"}
+        {ex.kind === "error"
+          ? tr(lang, "Find the mistake and write the correct sentence", "Finde den Fehler und schreib den richtigen Satz")
+          : tr(lang, "Fill in the gap", "Fülle die Lücke")}
       </p>
       <p className="text-xl font-semibold leading-relaxed">{ex.prompt}</p>
       <input
@@ -81,7 +85,7 @@ function Typed({ ex, value, onChange, locked, correct }: { ex: Exercise; value: 
         disabled={locked}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={ex.kind === "error" ? "Write the whole sentence…" : "Your answer…"}
+        placeholder={ex.kind === "error" ? tr(lang, "Write the whole sentence…", "Schreib den ganzen Satz…") : tr(lang, "Your answer…", "Deine Antwort…")}
         className="w-full rounded-xl px-4 py-3 text-lg outline-none"
         style={{
           background: "var(--bordeaux-deep)",
@@ -90,7 +94,7 @@ function Typed({ ex, value, onChange, locked, correct }: { ex: Exercise; value: 
       />
       {locked && !correct && ex.answers[0] && (
         <p className="text-sm">
-          <span className="text-cream-dim">Correct: </span>
+          <span className="text-cream-dim">{tr(lang, "Correct: ", "Richtig: ")}</span>
           <b style={{ color: "var(--green-accent)" }}>{ex.answers[0]}</b>
         </p>
       )}
@@ -100,6 +104,7 @@ function Typed({ ex, value, onChange, locked, correct }: { ex: Exercise; value: 
 
 // Satzbau: Bausteine antippen (statt ziehen – auf dem Handy zuverlässiger).
 function Order({ ex, value, onChange, locked, correct }: { ex: Exercise; value: string; onChange: (v: string) => void; locked: boolean; correct: boolean }) {
+  const { lang } = useLang();
   const chosen = value ? value.split("\n").filter(Boolean) : [];
   // Angebot einmal je Aufgabe mischen.
   const pool = useMemo(() => {
@@ -119,7 +124,7 @@ function Order({ ex, value, onChange, locked, correct }: { ex: Exercise; value: 
 
   return (
     <div className="space-y-4">
-      <p className="text-xs uppercase tracking-widest text-cream-dim">Tap the words in the right order</p>
+      <p className="text-xs uppercase tracking-widest text-cream-dim">{tr(lang, "Tap the words in the right order", "Tippe die Wörter in der richtigen Reihenfolge an")}</p>
       <p className="text-xl font-semibold">{ex.prompt}</p>
 
       {/* Antwortzeile */}
@@ -160,7 +165,7 @@ function Order({ ex, value, onChange, locked, correct }: { ex: Exercise; value: 
       {locked && !correct && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <p className="text-sm text-cream-dim">Your answer — the marked positions are in the wrong place:</p>
+            <p className="text-sm text-cream-dim">{tr(lang, "Your answer — the marked positions are in the wrong place:", "Deine Antwort — die markierten Positionen stehen falsch:")}</p>
             <SentenceSlots
               tokens={chosen}
               wrong={chosen.map((t, i) => (t === ex.order[i] ? -1 : i)).filter((i) => i >= 0)}
@@ -168,7 +173,7 @@ function Order({ ex, value, onChange, locked, correct }: { ex: Exercise; value: 
             />
           </div>
           <div className="space-y-1.5">
-            <p className="text-sm text-cream-dim">Correct:</p>
+            <p className="text-sm text-cream-dim">{tr(lang, "Correct:", "Richtig:")}</p>
             <SentenceSlots tokens={ex.order} verb={ex.verb >= 0 ? ex.verb : undefined} size="small" />
           </div>
         </div>

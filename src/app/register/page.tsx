@@ -8,6 +8,7 @@ import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { createClient } from "@/lib/supabase/client";
 import { getAttribution } from "@/lib/attribution";
 import { trackSignupConversion } from "@/lib/track";
+import { PENDING_LEVEL_KEY, CEFR_ORDER } from "@/lib/level";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,6 +23,8 @@ export default function RegisterPage() {
   const [isLesson, setIsLesson] = useState(false);
   // ?t=2: Lehrer, der nach der Registrierung auf /booking vorgewählt wird (z. B. von /ha).
   const [teacherParam, setTeacherParam] = useState("");
+  // Im öffentlichen /level-test ermitteltes CEFR-Level (via localStorage).
+  const [pendingLevel, setPendingLevel] = useState("");
 
   useEffect(() => {
     try {
@@ -29,6 +32,8 @@ export default function RegisterPage() {
       setIsLesson(q.get("intent") === "lesson");
       const t = q.get("t") ?? "";
       if (/^\d+$/.test(t)) setTeacherParam(t);
+      const lvl = window.localStorage.getItem(PENDING_LEVEL_KEY) ?? "";
+      if ((CEFR_ORDER as string[]).includes(lvl)) setPendingLevel(lvl);
     } catch { /* egal */ }
   }, []);
 
@@ -57,6 +62,9 @@ export default function RegisterPage() {
           gclid: src.gclid,
           referrer: src.referrer,
           ref: src.ref,
+          // Level aus dem Einstufungstest vor dem Signup -> kanonische Quelle
+          // für den Heute-Plan (user_metadata.cefr_level). Leer = nicht gesetzt.
+          ...(pendingLevel ? { cefr_level: pendingLevel } : {}),
         },
       },
     });
@@ -75,6 +83,8 @@ export default function RegisterPage() {
     }
     // Registrierung erfolgreich = Google-Ads-Conversion (respektiert Consent Mode).
     trackSignupConversion(email);
+    // Pending-Level ist jetzt im Konto (user_metadata) – lokale Kopie aufräumen.
+    try { window.localStorage.removeItem(PENDING_LEVEL_KEY); } catch { /* egal */ }
     // Zugang wird über die bezahlte E-Mail bzw. einen Code abgeleitet (my_access()).
     if (data.session) {
       router.push(nextPath);

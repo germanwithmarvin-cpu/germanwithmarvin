@@ -48,6 +48,9 @@ export type Lesson = {
   // PDF-Lernmaterial zum Herunterladen. Lege die PDFs in den Ordner public/materials/.
   materials: Material[];
   xp: number;
+  // Dauerhaft gratis (erste Lektion je Level + Intro). Serverseitig per RLS
+  // (supabase/free-first-unit.sql) gesteuert – hier nur zum Anzeigen/Entsperren.
+  isFree?: boolean;
 };
 
 // Geschichten (Lesetexte) – eigener Bereich neben Videos & Flashcards.

@@ -6,11 +6,14 @@ import Logo from "@/components/Logo";
 import PublicNav from "@/components/PublicNav";
 import LegalFooter from "@/components/LegalFooter";
 import VideoPlayer from "@/components/VideoPlayer";
+import LevelTaste from "@/components/LevelTaste";
+import { type TasteLevel } from "@/lib/tasteExercises";
 import { PREPLY_BADGES } from "@/lib/landing";
 import { PLACEMENT_ITEMS } from "@/lib/placement";
 import { REVIEWS, PREPLY_STATS } from "@/lib/reviews";
 import { getPlacement, type PItem, type PSection, type Lv } from "@/lib/placementTest";
 import { getAttribution } from "@/lib/attribution";
+import { PENDING_LEVEL_KEY } from "@/lib/level";
 import { SITE } from "@/lib/config";
 
 // Öffentliche Werbe-Landingpage (FB-Ads): mehrteiliger Gratis-Einstufungstest
@@ -92,6 +95,7 @@ export default function LevelTest() {
   const [phase, setPhase] = useState<"intro" | "running" | "result">("intro");
   const [secIdx, setSecIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [tasteDone, setTasteDone] = useState(false);
 
   useEffect(() => { getPlacement().then(setItems).catch(() => setItems([])); }, []);
 
@@ -123,6 +127,9 @@ export default function LevelTest() {
     if (secIdx < sections.length - 1) { setSecIdx(secIdx + 1); document.getElementById("test")?.scrollIntoView({ behavior: "smooth" }); }
     else {
       setPhase("result"); fbq("Lead");
+      // Level für die Registrierung merken: /register liest es und gibt es als
+      // user_metadata.cefr_level mit -> das Funnel-Level geht nicht mehr verloren.
+      try { window.localStorage.setItem(PENDING_LEVEL_KEY, result.level); } catch { /* egal */ }
       const a = getAttribution();
       fetch("/api/level-test-done", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -290,9 +297,27 @@ export default function LevelTest() {
                   : `Nice work! Based on vocabulary, grammar${skills.includes("reading") ? ", reading" : ""}${skills.includes("listening") ? " and listening" : ""}, you're around ${result.level}. You got ${result.correct} of ${result.total} right.`}
               </p>
 
-              <div className="relative mt-8 text-left">
-                <div className="rounded-2xl bg-white border border-[#e3a12f]/40 shadow-lg p-6 sm:p-8">
-                  <div className="font-bold text-lg flex items-center gap-2">🔒 Your full result &amp; study plan</div>
+              {/* Value-before-signup: a real, playable mini-lesson at their level, BEFORE the wall */}
+              <div className="mt-8 text-left">
+                {!tasteDone && (
+                  <p className="text-center text-[#3B2922]/70 mb-3">
+                    Before your plan — try how learning here actually feels. No sign-up needed:
+                  </p>
+                )}
+                <LevelTaste level={result.level as TasteLevel} onComplete={() => setTasteDone(true)} />
+              </div>
+
+              {/* Sign-up wall — always reachable, stronger once they've tasted it */}
+              <div className="relative mt-6 text-left">
+                <div className={`rounded-2xl bg-white border shadow-lg p-6 sm:p-8 transition ${tasteDone ? "border-[#8A3030]/60" : "border-[#e3a12f]/40"}`}>
+                  <div className="font-bold text-lg flex items-center gap-2">
+                    {tasteDone ? "🔓 Keep the momentum — unlock your full plan" : "🔒 Your full result & study plan"}
+                  </div>
+                  {tasteDone && (
+                    <p className="text-sm text-[#3B2922]/70 mt-2">
+                      Create a free account to save your progress and streak — and get:
+                    </p>
+                  )}
                   <div className="mt-4 space-y-2.5 text-sm">
                     {[
                       "Your detailed breakdown by skill (vocab, grammar, reading, listening)",
@@ -306,7 +331,7 @@ export default function LevelTest() {
                     ))}
                   </div>
                   <Link href={REG} className="block text-center rounded-xl bg-[#8A3030] text-white font-bold px-7 py-3.5 text-lg hover:brightness-110 transition mt-6">
-                    Unlock it — start your free 5-day trial →
+                    {tasteDone ? "Create my free account — 5-day trial →" : "Unlock it — start your free 5-day trial →"}
                   </Link>
                   <p className="text-center text-xs text-[#3B2922]/55 mt-3">No credit card. Cancel anytime.</p>
                 </div>

@@ -13,8 +13,10 @@ import WeekSchedule from "@/components/booking/WeekSchedule";
 import TeacherProfiles from "@/components/booking/TeacherProfiles";
 import Link from "next/link";
 import { getAccess } from "@/lib/access";
+import { useLang, tr, type Lang } from "@/lib/i18n";
 
 export default function BookingPage() {
+  const { lang } = useLang();
   const [isDemo, setIsDemo] = useState(false);
   const [checkoutState, setCheckoutState] = useState<string | null>(null);
   const [sub, setSub] = useState<LessonSubscription | null>(null);
@@ -114,7 +116,7 @@ export default function BookingPage() {
   }
 
   async function cancelWeekly() {
-    if (!confirm("Cancel your weekly time? Lessons already booked stay — cancel those individually if you want.")) return;
+    if (!confirm(tr(lang, "Cancel your weekly time? Lessons already booked stay — cancel those individually if you want.", "Deine wöchentliche Zeit kündigen? Bereits gebuchte Stunden bleiben bestehen – diese kannst du bei Bedarf einzeln stornieren."))) return;
     setBusy(true); setErr(null);
     const { error } = await cancelRecurring();
     if (error) setErr(error);
@@ -131,7 +133,7 @@ export default function BookingPage() {
     const { granted, error } = await claimFreeTrial(2);
     setBusy(false);
     if (error) { setErr(error); return; }
-    if (!granted) { setTrialAvail(false); setErr("Your free trial with Ha has already been used."); return; }
+    if (!granted) { setTrialAvail(false); setErr(tr(lang, "Your free trial with Ha has already been used.", "Deine Gratis-Probestunde bei Ha wurde bereits genutzt.")); return; }
     await refresh();
   }
 
@@ -146,12 +148,13 @@ export default function BookingPage() {
     return (
       <div className="max-w-lg mx-auto card p-8 text-center mt-10 space-y-4">
         <div className="text-4xl">🗓️</div>
-        <h1 className="text-2xl font-bold">1-on-1 lessons need your own account</h1>
+        <h1 className="text-2xl font-bold">{tr(lang, "1-on-1 lessons need your own account", "Für 1-zu-1-Stunden brauchst du dein eigenes Konto")}</h1>
         <p className="text-cream-dim">
-          You&apos;re exploring with the free demo access. Booking private lessons (and paying for them) needs a
-          personal account — it only takes a minute.
+          {tr(lang,
+            "You're exploring with the free demo access. Booking private lessons (and paying for them) needs a personal account — it only takes a minute.",
+            "Du schaust dich gerade mit dem kostenlosen Demo-Zugang um. Um Einzelstunden zu buchen (und zu bezahlen), brauchst du ein persönliches Konto – das dauert nur eine Minute.")}
         </p>
-        <Link href="/register" className="btn-gold inline-block px-6 py-3">Create your free account →</Link>
+        <Link href="/register" className="btn-gold inline-block px-6 py-3">{tr(lang, "Create your free account →", "Kostenloses Konto erstellen →")}</Link>
       </div>
     );
   }
@@ -159,35 +162,35 @@ export default function BookingPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">1-on-1 lessons 🗓️</h1>
-        <p className="text-cream-dim mt-1">Choose a monthly plan of {LESSON.durationMin}-minute lessons and book your times.</p>
+        <h1 className="text-2xl font-bold">{tr(lang, "1-on-1 lessons 🗓️", "1-zu-1-Stunden 🗓️")}</h1>
+        <p className="text-cream-dim mt-1">{tr(lang, `Choose a monthly plan of ${LESSON.durationMin}-minute lessons and book your times.`, `Wähle einen Monatsplan mit ${LESSON.durationMin}-Minuten-Stunden und buche deine Zeiten.`)}</p>
       </div>
 
       <TeacherProfiles teachers={teachers} selectedId={selectedId} onSelect={setSelectedId} />
 
       {checkoutState === "success" && (
-        <p className="text-sm text-green-700 bg-green-accent/15 rounded-lg p-3">✓ Payment received — your lesson hours are being added. This can take a few seconds.</p>
+        <p className="text-sm text-green-700 bg-green-accent/15 rounded-lg p-3">{tr(lang, "✓ Payment received — your lesson hours are being added. This can take a few seconds.", "✓ Zahlung erhalten – deine Stunden werden gutgeschrieben. Das kann ein paar Sekunden dauern.")}</p>
       )}
       {checkoutState === "cancel" && (
-        <p className="text-sm text-cream-dim bg-bordeaux-deep/40 rounded-lg p-3">Checkout cancelled — no charge was made.</p>
+        <p className="text-sm text-cream-dim bg-bordeaux-deep/40 rounded-lg p-3">{tr(lang, "Checkout cancelled — no charge was made.", "Bezahlung abgebrochen – es wurde nichts berechnet.")}</p>
       )}
       {googleState === "connected" && (
-        <p className="text-sm text-green-700 bg-green-accent/15 rounded-lg p-3">✓ Google Calendar connected.</p>
+        <p className="text-sm text-green-700 bg-green-accent/15 rounded-lg p-3">{tr(lang, "✓ Google Calendar connected.", "✓ Google Kalender verbunden.")}</p>
       )}
       {googleState === "error" && (
-        <p className="text-sm text-red-700 bg-red-accent/15 rounded-lg p-3">Google Calendar connection failed — please try again.</p>
+        <p className="text-sm text-red-700 bg-red-accent/15 rounded-lg p-3">{tr(lang, "Google Calendar connection failed — please try again.", "Verbindung mit Google Kalender fehlgeschlagen – bitte versuch es erneut.")}</p>
       )}
       {err && <p className="text-sm text-red-700 bg-red-accent/15 rounded-lg p-3">{err}</p>}
 
       {loading ? (
-        <p className="text-cream-dim">Loading…</p>
+        <p className="text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>
       ) : isTeacher ? (
         // -------- Lehrer: Verfügbarkeit + alle Termine --------
         <>
           <AvailabilityEditor teacherId={myTeacherId ?? 1} />
           <CalendarSync onChange={refresh} />
           <div className="space-y-3">
-            <div className="font-semibold text-lg">Your schedule</div>
+            <div className="font-semibold text-lg">{tr(lang, "Your schedule", "Dein Stundenplan")}</div>
             <WeekSchedule bookings={bookings} names={names} external={extEvents} />
             <LessonsList bookings={bookings} onChange={refresh} teacher names={names} />
           </div>
@@ -211,22 +214,24 @@ export default function BookingPage() {
           {selected && !selected.active ? (
             <div className="card p-8 text-center space-y-2">
               <div className="text-4xl">🗓️</div>
-              <div className="text-lg font-semibold text-cream">Booking with {selected?.name?.split(" ")[0] ?? "this teacher"} opens soon</div>
-              <p className="text-cream-dim max-w-sm mx-auto">You’ll be able to book here shortly. In the meantime, pick Marvin above to book a lesson now.</p>
+              <div className="text-lg font-semibold text-cream">{tr(lang, `Booking with ${selected?.name?.split(" ")[0] ?? "this teacher"} opens soon`, `Buchungen bei ${selected?.name?.split(" ")[0] ?? "diesem Lehrer"} sind bald möglich`)}</div>
+              <p className="text-cream-dim max-w-sm mx-auto">{tr(lang, "You’ll be able to book here shortly. In the meantime, pick Marvin above to book a lesson now.", "Hier kannst du bald buchen. Wähle in der Zwischenzeit oben Marvin, um jetzt eine Stunde zu buchen.")}</p>
             </div>
           ) : (
           <>
           {selectedId === 1 && myRecurring && (
             <div className="card p-5 flex flex-wrap items-center justify-between gap-3" style={{ borderLeft: "5px solid var(--gold)" }}>
               <div className="min-w-0">
-                <div className="font-semibold flex items-center gap-2">🔁 Your weekly lesson</div>
+                <div className="font-semibold flex items-center gap-2">{tr(lang, "🔁 Your weekly lesson", "🔁 Deine wöchentliche Stunde")}</div>
                 <p className="text-sm text-cream-dim mt-0.5">
                   {nextRecurring
-                    ? <>Every <b className="text-cream">{new Date(nextRecurring.startsAt).toLocaleDateString(undefined, { weekday: "long" })}</b> at <b className="text-cream">{new Date(nextRecurring.startsAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</b> — booked automatically each period.</>
-                    : "Your weekly time is set — lessons are booked when your plan renews."}
+                    ? (lang === "de"
+                        ? <>Jeden <b className="text-cream">{new Date(nextRecurring.startsAt).toLocaleDateString(undefined, { weekday: "long" })}</b> um <b className="text-cream">{new Date(nextRecurring.startsAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</b> – wird in jedem Zeitraum automatisch gebucht.</>
+                        : <>Every <b className="text-cream">{new Date(nextRecurring.startsAt).toLocaleDateString(undefined, { weekday: "long" })}</b> at <b className="text-cream">{new Date(nextRecurring.startsAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</b> — booked automatically each period.</>)
+                    : tr(lang, "Your weekly time is set — lessons are booked when your plan renews.", "Deine wöchentliche Zeit steht – die Stunden werden gebucht, sobald sich dein Plan verlängert.")}
                 </p>
               </div>
-              <button onClick={cancelWeekly} disabled={busy} className="btn-outline px-4 py-2 text-sm shrink-0 disabled:opacity-50">Cancel weekly time</button>
+              <button onClick={cancelWeekly} disabled={busy} className="btn-outline px-4 py-2 text-sm shrink-0 disabled:opacity-50">{tr(lang, "Cancel weekly time", "Wöchentliche Zeit kündigen")}</button>
             </div>
           )}
           {(active || credits.balance > 0) && (
@@ -234,31 +239,31 @@ export default function BookingPage() {
               <div className="card study-card p-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
-                    <div className="text-sm text-cream-dim">Lesson hours available now</div>
+                    <div className="text-sm text-cream-dim">{tr(lang, "Lesson hours available now", "Jetzt verfügbare Stunden")}</div>
                     <div className="text-5xl font-bold text-gold-bright leading-none mt-1">{credits.balance}</div>
                     {credits.nextExpiry && credits.balance > 0 && (
-                      <div className="text-xs text-cream-dim mt-2">Use them by {fmtDate(credits.nextExpiry)} (hours expire after 5 weeks).</div>
+                      <div className="text-xs text-cream-dim mt-2">{tr(lang, `Use them by ${fmtDate(credits.nextExpiry)} (hours expire after 5 weeks).`, `Nutze sie bis ${fmtDate(credits.nextExpiry)} (Stunden verfallen nach 5 Wochen).`)}</div>
                     )}
                   </div>
                   {active && sub && (
                     <div className="text-right text-sm">
-                      <div className="text-cream-dim">Your plan</div>
-                      <div className="font-semibold">{sub.quantity} h / month · {planLabel(sub.quantity)}</div>
+                      <div className="text-cream-dim">{tr(lang, "Your plan", "Dein Plan")}</div>
+                      <div className="font-semibold">{tr(lang, `${sub.quantity} h / month · ${planLabel(sub.quantity)}`, `${sub.quantity} Std. / Monat · ${planLabel(sub.quantity)}`)}</div>
                       <div className="text-xs text-cream-dim mt-1">
-                        {sub.cancelAtPeriodEnd ? <span className="text-red-700">Ends on {fmtDate(sub.currentPeriodEnd)}</span> : <>Renews on {fmtDate(sub.currentPeriodEnd)}</>}
+                        {sub.cancelAtPeriodEnd ? <span className="text-red-700">{tr(lang, `Ends on ${fmtDate(sub.currentPeriodEnd)}`, `Endet am ${fmtDate(sub.currentPeriodEnd)}`)}</span> : <>{tr(lang, `Renews on ${fmtDate(sub.currentPeriodEnd)}`, `Verlängert sich am ${fmtDate(sub.currentPeriodEnd)}`)}</>}
                       </div>
                     </div>
                   )}
                 </div>
                 {!active && credits.balance > 0 && (
-                  <div className="text-xs text-cream-dim mt-3">No active plan — you’re using leftover hours. Subscribe below to top up.</div>
+                  <div className="text-xs text-cream-dim mt-3">{tr(lang, "No active plan — you’re using leftover hours. Subscribe below to top up.", "Kein aktiver Plan – du nutzt Rest-Stunden. Schließe unten ein Abo ab, um aufzuladen.")}</div>
                 )}
               </div>
 
               <BookingCalendar canBook={credits.balance > 0} onBooked={refresh} teacherId={selectedId} />
 
               <div className="space-y-3">
-                <div className="font-semibold">Your upcoming lessons</div>
+                <div className="font-semibold">{tr(lang, "Your upcoming lessons", "Deine nächsten Stunden")}</div>
                 <LessonCalendar bookings={bookings} />
                 <LessonsList bookings={bookings} onChange={refresh} />
               </div>
@@ -266,18 +271,18 @@ export default function BookingPage() {
               {active && sub && (
                 <>
                   <div className="card p-5 space-y-3">
-                    <div className="font-semibold">Change your monthly hours</div>
-                    <p className="text-xs text-cream-dim">Increases apply right away (charged pro-rata, hours added now). Decreases take effect next month — you keep your current hours.</p>
-                    <HourStepper value={hours} onChange={setHours} />
+                    <div className="font-semibold">{tr(lang, "Change your monthly hours", "Deine Monatsstunden ändern")}</div>
+                    <p className="text-xs text-cream-dim">{tr(lang, "Increases apply right away (charged pro-rata, hours added now). Decreases take effect next month — you keep your current hours.", "Erhöhungen gelten sofort (anteilig berechnet, Stunden jetzt gutgeschrieben). Verringerungen gelten ab nächstem Monat – deine aktuellen Stunden behältst du.")}</p>
+                    <HourStepper value={hours} onChange={setHours} lang={lang} />
                     <div className="flex items-center justify-between gap-3">
-                      <div className="text-sm text-cream-dim">{planLabel(hours)}/mo</div>
+                      <div className="text-sm text-cream-dim">{planLabel(hours)}{tr(lang, "/mo", "/Mon.")}</div>
                       <button onClick={() => changeHours(hours)} disabled={busy || hours === sub.quantity} className="btn-gold px-5 py-2.5 text-sm disabled:opacity-40">
-                        {hours > sub.quantity ? "Add hours now" : hours < sub.quantity ? "Lower from next month" : "No change"}
+                        {hours > sub.quantity ? tr(lang, "Add hours now", "Stunden jetzt hinzufügen") : hours < sub.quantity ? tr(lang, "Lower from next month", "Ab nächstem Monat senken") : tr(lang, "No change", "Keine Änderung")}
                       </button>
                     </div>
                   </div>
                   <button onClick={toggleCancel} disabled={busy} className="text-sm text-cream-dim hover:text-cream underline underline-offset-4">
-                    {sub.cancelAtPeriodEnd ? "↩ Resume my plan" : "Cancel my plan (keeps access until period end)"}
+                    {sub.cancelAtPeriodEnd ? tr(lang, "↩ Resume my plan", "↩ Meinen Plan fortsetzen") : tr(lang, "Cancel my plan (keeps access until period end)", "Meinen Plan kündigen (Zugang bis Periodenende)")}
                   </button>
                 </>
               )}
@@ -286,32 +291,32 @@ export default function BookingPage() {
 
           {!active && selectedId === 2 && credits.balance === 0 && trialAvail && (
             <div className="card study-card p-6 space-y-3" style={{ border: "1px solid color-mix(in srgb, var(--green-accent) 40%, transparent)" }}>
-              <div className="font-semibold text-lg">🎁 Your first lesson with Ha is free</div>
-              <p className="text-sm text-cream-dim">A 30-minute trial — meet Ha and see how it feels. No payment, no card.</p>
+              <div className="font-semibold text-lg">{tr(lang, "🎁 Your first lesson with Ha is free", "🎁 Deine erste Stunde bei Ha ist kostenlos")}</div>
+              <p className="text-sm text-cream-dim">{tr(lang, "A 30-minute trial — meet Ha and see how it feels. No payment, no card.", "Eine 30-minütige Probestunde – lern Ha kennen und schau, wie es sich anfühlt. Keine Zahlung, keine Karte.")}</p>
               <button onClick={claimTrial} disabled={busy} className="btn-gold w-full py-3 disabled:opacity-50">
-                {busy ? "…" : "Claim my free 30-min trial"}
+                {busy ? "…" : tr(lang, "Claim my free 30-min trial", "Meine kostenlose 30-Min-Probestunde sichern")}
               </button>
-              <p className="text-xs text-cream-dim text-center">After claiming, pick a time below to book your free lesson.</p>
+              <p className="text-xs text-cream-dim text-center">{tr(lang, "After claiming, pick a time below to book your free lesson.", "Nach dem Sichern wähle unten eine Zeit, um deine Gratis-Stunde zu buchen.")}</p>
             </div>
           )}
 
           {!active && (
             <div className="card study-card p-6 space-y-4">
-              <div className="font-semibold text-lg">{credits.balance > 0 ? "Get more lesson hours" : "Choose your monthly lesson plan"}</div>
-              <HourStepper value={hours} onChange={setHours} />
+              <div className="font-semibold text-lg">{credits.balance > 0 ? tr(lang, "Get more lesson hours", "Weitere Stunden holen") : tr(lang, "Choose your monthly lesson plan", "Wähle deinen monatlichen Stundenplan")}</div>
+              <HourStepper value={hours} onChange={setHours} lang={lang} />
               <div className="rounded-xl p-4" style={{ background: "color-mix(in srgb, var(--gold) 10%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 22%, transparent)" }}>
                 <div className="flex items-baseline gap-2">
                   <span className="text-4xl font-bold text-gold-bright">{planLabel(hours)}</span>
-                  <span className="text-cream-dim">/ month</span>
+                  <span className="text-cream-dim">{tr(lang, "/ month", "/ Monat")}</span>
                 </div>
                 <div className="text-sm text-cream-dim mt-1">
-                  {hours} lessons × {LESSON.durationMin} min · {money(perHourNow)} per lesson
+                  {tr(lang, `${hours} lessons × ${LESSON.durationMin} min · ${money(perHourNow)} per lesson`, `${hours} Stunden × ${LESSON.durationMin} Min · ${money(perHourNow)} pro Stunde`)}
                 </div>
               </div>
               <button onClick={subscribe} disabled={busy} className="btn-gold w-full py-3 disabled:opacity-50">
-                {busy ? "Redirecting to checkout…" : `Subscribe — ${planLabel(hours)}/mo`}
+                {busy ? tr(lang, "Redirecting to checkout…", "Weiter zur Zahlung…") : tr(lang, `Subscribe — ${planLabel(hours)}/mo`, `Abonnieren – ${planLabel(hours)}/Mon.`)}
               </button>
-              <p className="text-xs text-cream-dim text-center">Secure payment via Stripe · {TAX_NOTE} · cancel anytime · monthly, renews automatically.</p>
+              <p className="text-xs text-cream-dim text-center">{tr(lang, `Secure payment via Stripe · ${TAX_NOTE} · cancel anytime · monthly, renews automatically.`, `Sichere Zahlung über Stripe · ${TAX_NOTE} · jederzeit kündbar · monatlich, verlängert sich automatisch.`)}</p>
             </div>
           )}
           </>
@@ -322,17 +327,17 @@ export default function BookingPage() {
   );
 }
 
-function HourStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+function HourStepper({ value, onChange, lang }: { value: number; onChange: (n: number) => void; lang: Lang }) {
   const dec = () => onChange(Math.max(LESSON.minHours, value - 1));
   const inc = () => onChange(Math.min(LESSON.maxHours, value + 1));
   return (
     <div className="flex items-center gap-4">
-      <button onClick={dec} disabled={value <= LESSON.minHours} className="btn-outline w-11 h-11 grid place-items-center text-xl disabled:opacity-40" aria-label="Fewer hours">−</button>
+      <button onClick={dec} disabled={value <= LESSON.minHours} className="btn-outline w-11 h-11 grid place-items-center text-xl disabled:opacity-40" aria-label={tr(lang, "Fewer hours", "Weniger Stunden")}>−</button>
       <div className="text-center min-w-[7rem]">
         <div className="text-3xl font-bold">{value}</div>
-        <div className="text-xs text-cream-dim">hours / month</div>
+        <div className="text-xs text-cream-dim">{tr(lang, "hours / month", "Stunden / Monat")}</div>
       </div>
-      <button onClick={inc} disabled={value >= LESSON.maxHours} className="btn-outline w-11 h-11 grid place-items-center text-xl disabled:opacity-40" aria-label="More hours">+</button>
+      <button onClick={inc} disabled={value >= LESSON.maxHours} className="btn-outline w-11 h-11 grid place-items-center text-xl disabled:opacity-40" aria-label={tr(lang, "More hours", "Mehr Stunden")}>+</button>
     </div>
   );
 }

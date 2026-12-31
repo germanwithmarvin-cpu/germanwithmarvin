@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useLang, tr } from "@/lib/i18n";
 
 // Gemeinsame Lernpfad-Darstellung für Flashcards & Lessons:
 // serpentinenförmiger Pfad mit großen Knoten vor einer München-Alpen-Kulisse.
@@ -71,6 +72,7 @@ function smoothPath(pts: { x: number; y: number }[]): string {
 }
 
 export function PathMap({ items }: { items: PathItem[] }) {
+  const { lang } = useLang();
   const [width, setWidth] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -126,7 +128,7 @@ export function PathMap({ items }: { items: PathItem[] }) {
 
   return (
     <div ref={setRef} className="relative w-full border-y border-gold/25" style={{ height: items.length === 0 ? 260 : totalH, overflowX: "clip" }}>
-      {items.length === 0 && <div className="card p-6 text-cream-dim m-4">Nothing here yet.</div>}
+      {items.length === 0 && <div className="card p-6 text-cream-dim m-4">{tr(lang, "Nothing here yet.", "Hier ist noch nichts.")}</div>}
 
       {items.length > 0 && width > 0 && (
         <>
@@ -204,7 +206,7 @@ export function PathMap({ items }: { items: PathItem[] }) {
                     </span>
                     <div className="min-w-0">
                       <div className="text-2xl font-bold text-cream leading-tight truncate">{node.levelLabel ?? ""}</div>
-                      <div className="text-sm text-cream-dim mt-0.5">{count} {count === 1 ? "topic" : "topics"}</div>
+                      <div className="text-sm text-cream-dim mt-0.5">{count} {count === 1 ? tr(lang, "topic", "Thema") : tr(lang, "topics", "Themen")}</div>
                     </div>
                     <div className="flex-1 h-px" style={{ background: "linear-gradient(90deg, color-mix(in srgb, var(--gold) 45%, transparent), transparent)" }} />
                   </div>
@@ -235,6 +237,7 @@ export function PathMap({ items }: { items: PathItem[] }) {
 }
 
 function NodeView({ node, maxLabel }: { node: PathNodeItem; maxLabel: number }) {
+  const { lang } = useLang();
   const { emoji, title, sub, state, frac, href } = node;
   const locked = state === "locked";
   const done = state === "done";
@@ -252,8 +255,8 @@ function NodeView({ node, maxLabel }: { node: PathNodeItem; maxLabel: number }) 
       : { background: "linear-gradient(160deg, #fff, var(--surface))", color: "var(--cream)", glow: "rgba(59,41,34,0.3)" };
 
   return (
-    <Link href={href} className="group block relative" style={{ width: NODE, height: NODE }} title={locked ? "Unlock with membership" : title}>
-      {current && !locked && <span className="absolute left-1/2 bottom-full -translate-x-1/2 mb-2 btn-gold px-3 py-1 text-xs whitespace-nowrap bob z-20">Start</span>}
+    <Link href={href} className="group block relative" style={{ width: NODE, height: NODE }} title={locked ? tr(lang, "Unlock with membership", "Mit Mitgliedschaft freischalten") : title}>
+      {current && !locked && <span className="absolute left-1/2 bottom-full -translate-x-1/2 mb-2 btn-gold px-3 py-1 text-xs whitespace-nowrap bob z-20">{tr(lang, "Start", "Los geht's")}</span>}
       {current && !locked && <span className="pulse-ring absolute inset-0 rounded-full" style={{ border: "3px solid var(--gold-bright)" }} />}
 
       {/* Fortschritts-Ring */}
@@ -278,13 +281,14 @@ function NodeView({ node, maxLabel }: { node: PathNodeItem; maxLabel: number }) 
         <span className={`path-label text-[15px] text-center leading-tight ${current && !locked ? "text-cream font-semibold" : "text-cream font-medium"}`}>
           {title}
         </span>
-        <span className="path-label text-xs text-cream-dim mt-0.5 font-medium">{locked ? "🔒 membership" : sub}</span>
+        <span className="path-label text-xs text-cream-dim mt-0.5 font-medium">{locked ? tr(lang, "🔒 membership", "🔒 Mitgliedschaft") : sub}</span>
       </div>
     </Link>
   );
 }
 
 function TrophyNodeView({ icon, name, earned, champion }: { icon: string; name: string; earned: boolean; champion: boolean }) {
+  const { lang } = useLang();
   const size = champion ? 68 : 56;
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
@@ -301,7 +305,7 @@ function TrophyNodeView({ icon, name, earned, champion }: { icon: string; name: 
           filter: earned ? "none" : "grayscale(0.8) brightness(0.8)",
           boxShadow: earned ? "0 0 22px -4px color-mix(in srgb, var(--gold) 70%, transparent), 0 8px 18px -8px rgba(0,0,0,0.5)" : "none",
         }}
-        title={earned ? name : `${name} (locked)`}
+        title={earned ? name : `${name} ${tr(lang, "(locked)", "(gesperrt)")}`}
       >
         {earned ? icon : "🔒"}
       </div>

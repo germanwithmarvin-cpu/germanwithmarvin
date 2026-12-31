@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getFreePaperByLevel, checkExamItem, type ExamFull, type ExamModule } from "@/lib/exams";
 import { getAttribution } from "@/lib/attribution";
 import { B1_COPY } from "@/lib/b1course";
+import { useLang, tr } from "@/lib/i18n";
 
 // Öffentlicher Prüfungs-Runner OHNE Login (/free-exam/[level]). Lesen + Hören
 // werden sofort lokal ausgewertet; der Schreibteil wird NICHT anonym per KI
@@ -21,6 +22,7 @@ function fbq(event: string) {
 }
 
 export default function FreeExamRunner({ level, emailGate }: { level: string; emailGate?: { source: string } }) {
+  const { lang } = useLang();
   const [phase, setPhase] = useState<Phase>("loading");
   const [full, setFull] = useState<ExamFull | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -110,8 +112,8 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
   async function submitGate() {
     setGateErr(null);
     const email = gateEmail.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setGateErr("Please enter a valid email."); return; }
-    if (!gateConsent) { setGateErr("Please tick the box to continue."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setGateErr(tr(lang, "Please enter a valid email.", "Bitte gib eine gültige E-Mail-Adresse ein.")); return; }
+    if (!gateConsent) { setGateErr(tr(lang, "Please tick the box to continue.", "Bitte setz das Häkchen, um fortzufahren.")); return; }
     setGateBusy(true);
     const got = result ? result.reading[0] + result.listening[0] : 0;
     const max = result ? result.reading[1] + result.listening[1] : 0;
@@ -133,16 +135,16 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
   if (phase === "loading") return shell(
     <div className="text-center py-10 space-y-2">
       <div className="text-3xl">📝</div>
-      <p className="text-[#8A3030]/70">{emailGate ? "Preparing your free B1 exam…" : "Loading…"}</p>
+      <p className="text-[#8A3030]/70">{emailGate ? tr(lang, "Preparing your free B1 exam…", "Deine kostenlose B1-Prüfung wird vorbereitet…") : tr(lang, "Loading…", "Lädt…")}</p>
     </div>,
   );
 
   if (phase === "coming") return shell(
     <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/30 p-8 text-center space-y-3">
       <div className="text-4xl">🎧</div>
-      <h1 className="text-2xl font-bold text-[#8A3030]">This {level} exam is coming very soon</h1>
-      <p className="text-[#3B2922]/80">We&apos;re recording the listening parts right now. In the meantime, find your level in 5 minutes:</p>
-      <Link href="/level-test" className="inline-block px-6 py-3 rounded-xl bg-[#8A3030] text-white font-semibold hover:brightness-110">Take the free level test →</Link>
+      <h1 className="text-2xl font-bold text-[#8A3030]">{tr(lang, `This ${level} exam is coming very soon`, `Diese ${level}-Prüfung kommt ganz bald`)}</h1>
+      <p className="text-[#3B2922]/80">{tr(lang, "We're recording the listening parts right now. In the meantime, find your level in 5 minutes:", "Wir nehmen gerade die Hörteile auf. In der Zwischenzeit findest du dein Level in 5 Minuten:")}</p>
+      <Link href="/level-test" className="inline-block px-6 py-3 rounded-xl bg-[#8A3030] text-white font-semibold hover:brightness-110">{tr(lang, "Take the free level test →", "Kostenlosen Einstufungstest machen →")}</Link>
     </div>,
   );
 
@@ -151,7 +153,7 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
   if (phase === "intro") return shell(
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <span className="inline-block text-xs tracking-[0.3em] text-[#E3A12F] uppercase font-semibold">{emailGate ? B1_COPY.test.introEyebrow : `Free ${p.level} practice exam`}</span>
+        <span className="inline-block text-xs tracking-[0.3em] text-[#E3A12F] uppercase font-semibold">{emailGate ? B1_COPY.test.introEyebrow : tr(lang, `Free ${p.level} practice exam`, `Kostenlose ${p.level}-Übungsprüfung`)}</span>
         <h1 className="text-3xl font-bold text-[#8A3030]">{emailGate ? B1_COPY.test.introH1 : p.title}</h1>
         {(emailGate ? B1_COPY.test.introSub : p.subtitle) && <p className="text-[#3B2922]/80">{emailGate ? B1_COPY.test.introSub : p.subtitle}</p>}
       </div>
@@ -159,15 +161,15 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
         {full!.sections.map(({ section, items }) => (
           <div key={section.id} className="flex items-center justify-between rounded-xl bg-[#FFF8E6] px-4 py-2.5 text-sm">
             <span className="font-semibold text-[#8A3030]">{MOD[section.module]}</span>
-            <span className="text-[#3B2922]/70">{(() => { const n = items.filter((i) => ["choice", "gap", "writing"].includes(i.kind)).length; return `${section.timeMinutes} min · ${n} task${n === 1 ? "" : "s"}`; })()}</span>
+            <span className="text-[#3B2922]/70">{(() => { const n = items.filter((i) => ["choice", "gap", "writing"].includes(i.kind)).length; return tr(lang, `${section.timeMinutes} min · ${n} task${n === 1 ? "" : "s"}`, `${section.timeMinutes} min · ${n} ${n === 1 ? "Aufgabe" : "Aufgaben"}`); })()}</span>
           </div>
         ))}
         <p className="text-xs text-[#3B2922]/70 pt-1">
-          ⏱️ About {totalMin} minutes. The timer is just a guide. <b>Reading &amp; Listening are graded instantly</b> and free — no sign-up. Your <b>Writing</b> gets a correction from Marvin&apos;s AI when you create a free account.
+          {tr(lang, `⏱️ About ${totalMin} minutes. The timer is just a guide. `, `⏱️ Etwa ${totalMin} Minuten. Der Timer ist nur ein Richtwert. `)}<b>{tr(lang, "Reading & Listening are graded instantly", "Lesen & Hören werden sofort bewertet")}</b>{tr(lang, " and free — no sign-up. Your ", " und kostenlos — ohne Anmeldung. Dein ")}<b>{tr(lang, "Writing", "Schreiben")}</b>{tr(lang, " gets a correction from Marvin's AI when you create a free account.", " wird von Marvins KI korrigiert, wenn du ein kostenloses Konto anlegst.")}
         </p>
       </div>
-      <button onClick={begin} className="w-full py-3.5 rounded-xl bg-[#8A3030] text-white font-bold text-lg hover:brightness-110">Start the exam →</button>
-      <p className="text-center text-xs text-[#3B2922]/60">100% free · no account needed to get your Reading &amp; Listening score</p>
+      <button onClick={begin} className="w-full py-3.5 rounded-xl bg-[#8A3030] text-white font-bold text-lg hover:brightness-110">{tr(lang, "Start the exam →", "Prüfung starten →")}</button>
+      <p className="text-center text-xs text-[#3B2922]/60">{tr(lang, "100% free · no account needed to get your Reading & Listening score", "100 % kostenlos · kein Konto nötig für dein Lesen- & Hören-Ergebnis")}</p>
     </div>,
   );
 
@@ -209,10 +211,12 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
       <div className="space-y-6">
         <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/30 p-7 text-center space-y-2">
           <div className="text-4xl">{passed ? "🎉" : "💪"}</div>
-          <div className="text-xs uppercase tracking-wide text-[#3B2922]/60">Your Reading &amp; Listening score</div>
+          <div className="text-xs uppercase tracking-wide text-[#3B2922]/60">{tr(lang, "Your Reading & Listening score", "Dein Lesen- & Hören-Ergebnis")}</div>
           <div className="text-3xl font-bold text-[#8A3030]">{auto[0]} / {auto[1]} · {pct}%</div>
           <div className={`text-sm font-semibold ${passed ? "text-green-700" : "text-[#3B2922]/70"}`}>
-            {passed ? "Above the 60% pass mark — strong work!" : "Below the 60% pass mark — keep training, you’ll get there."}
+            {passed
+              ? tr(lang, "Above the 60% pass mark — strong work!", "Über der 60-%-Grenze — starke Leistung!")
+              : tr(lang, "Below the 60% pass mark — keep training, you’ll get there.", "Unter der 60-%-Grenze — bleib dran, du schaffst das.")}
           </div>
         </div>
         <div className="space-y-2">{(["reading", "listening"] as ExamModule[]).map((m) => <div key={m}>{row(m)}</div>)}</div>
@@ -224,16 +228,16 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
             </div>
             {/* Primary next step for the course funnel */}
             <div className="rounded-2xl bg-[#8A3030] text-white p-7 text-center space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-[#E3A12F] font-semibold">Your next step</div>
-              <div className="text-xl font-bold">Get B1 exam-ready in 8 weeks</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-[#E3A12F] font-semibold">{tr(lang, "Your next step", "Dein nächster Schritt")}</div>
+              <div className="text-xl font-bold">{tr(lang, "Get B1 exam-ready in 8 weeks", "In 8 Wochen fit für die B1-Prüfung")}</div>
               <Link href="/b1-course" className="block w-full px-6 py-4 rounded-xl bg-[#E3A12F] text-[#3b2116] font-bold text-lg hover:brightness-105">{B1_COPY.test.resultCourseCta} →</Link>
               <Link href="/b1-course#trial" className="inline-block text-white/90 underline underline-offset-2 font-semibold text-sm">{B1_COPY.test.resultTrialLessonCta}</Link>
             </div>
             {hasWriting && (
               <div className="rounded-2xl bg-white/70 border border-[#E3A12F]/40 p-5 text-center space-y-2">
-                <div className="font-bold text-[#8A3030]">✍️ Want your Writing corrected too?</div>
-                <p className="text-[#3B2922]/75 text-sm">Create a free account — Marvin&apos;s AI gives you a band score and line-by-line fixes. No card needed.</p>
-                <Link href={REG(p.level)} className="inline-block px-6 py-3 rounded-xl border-2 border-[#8A3030] text-[#8A3030] font-bold hover:bg-[#8A3030]/5">Create free account &amp; get my correction →</Link>
+                <div className="font-bold text-[#8A3030]">{tr(lang, "✍️ Want your Writing corrected too?", "✍️ Willst du auch dein Schreiben korrigiert haben?")}</div>
+                <p className="text-[#3B2922]/75 text-sm">{tr(lang, "Create a free account — Marvin's AI gives you a band score and line-by-line fixes. No card needed.", "Leg ein kostenloses Konto an — Marvins KI gibt dir eine Punktzahl und Korrekturen Zeile für Zeile. Keine Karte nötig.")}</p>
+                <Link href={REG(p.level)} className="inline-block px-6 py-3 rounded-xl border-2 border-[#8A3030] text-[#8A3030] font-bold hover:bg-[#8A3030]/5">{tr(lang, "Create free account & get my correction →", "Kostenloses Konto anlegen & Korrektur holen →")}</Link>
               </div>
             )}
           </>
@@ -241,23 +245,25 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
           <>
             {hasWriting && (
               <div className="rounded-2xl bg-[#8A3030] text-white p-7 space-y-3 text-center">
-                <div className="text-2xl font-bold">✍️ Unlock your Writing correction</div>
+                <div className="text-2xl font-bold">{tr(lang, "✍️ Unlock your Writing correction", "✍️ Schalte deine Schreib-Korrektur frei")}</div>
                 <p className="text-white/85 text-sm">
-                  Get your writing corrected by Marvin&apos;s AI: a band score, criteria feedback and line-by-line fixes, plus a study plan for {p.level}. Create your free account — no card needed.
+                  {tr(lang,
+                    `Get your writing corrected by Marvin's AI: a band score, criteria feedback and line-by-line fixes, plus a study plan for ${p.level}. Create your free account — no card needed.`,
+                    `Lass dein Schreiben von Marvins KI korrigieren: eine Punktzahl, Feedback nach Kriterien und Korrekturen Zeile für Zeile, dazu ein Lernplan für ${p.level}. Leg dein kostenloses Konto an — keine Karte nötig.`)}
                 </p>
                 <Link href={REG(p.level)} className="inline-block px-7 py-3.5 rounded-xl bg-[#E3A12F] text-[#3b2116] font-bold text-lg hover:brightness-105">
-                  Create free account &amp; get my correction →
+                  {tr(lang, "Create free account & get my correction →", "Kostenloses Konto anlegen & Korrektur holen →")}
                 </Link>
-                <p className="text-white/70 text-xs">Also unlocks the full exam trainer on the free trial.</p>
+                <p className="text-white/70 text-xs">{tr(lang, "Also unlocks the full exam trainer on the free trial.", "Schaltet in der Gratis-Testphase auch den ganzen Prüfungstrainer frei.")}</p>
               </div>
             )}
             <div className="rounded-xl bg-white/70 border border-[#E3A12F]/30 p-4 text-sm text-[#3B2922]/85">
-              <b className="text-[#8A3030]">Ready for the Speaking part?</b> Practise it live in a{" "}
-              <Link href="/online-german-lessons" className="text-[#8A3030] underline underline-offset-2 font-semibold">1-on-1 lesson</Link>.
+              <b className="text-[#8A3030]">{tr(lang, "Ready for the Speaking part?", "Bereit für den Sprechen-Teil?")}</b> {tr(lang, "Practise it live in a", "Übe ihn live in einer")}{" "}
+              <Link href="/online-german-lessons" className="text-[#8A3030] underline underline-offset-2 font-semibold">{tr(lang, "1-on-1 lesson", "1:1-Stunde")}</Link>.
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href="/free-exam" className="px-5 py-2.5 rounded-xl border border-[#8A3030] text-[#8A3030] font-semibold hover:bg-[#8A3030]/5">Try another level</Link>
-              <Link href="/level-test" className="px-5 py-2.5 rounded-xl border border-[#8A3030] text-[#8A3030] font-semibold hover:bg-[#8A3030]/5">Free level test</Link>
+              <Link href="/free-exam" className="px-5 py-2.5 rounded-xl border border-[#8A3030] text-[#8A3030] font-semibold hover:bg-[#8A3030]/5">{tr(lang, "Try another level", "Anderes Level probieren")}</Link>
+              <Link href="/level-test" className="px-5 py-2.5 rounded-xl border border-[#8A3030] text-[#8A3030] font-semibold hover:bg-[#8A3030]/5">{tr(lang, "Free level test", "Kostenloser Einstufungstest")}</Link>
             </div>
           </>
         )}
@@ -272,7 +278,7 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
       <div className="sticky top-0 z-20 -mx-6 px-6 py-2.5 bg-[#FFF1D2]/95 backdrop-blur border-b border-[#E3A12F]/30 flex items-center justify-between">
         <div className="font-semibold text-sm text-[#8A3030] truncate">{p.title}</div>
         <div className={`text-sm font-bold tabular-nums ${left === 0 ? "text-[#8A3030]" : "text-[#3B2922]/60"}`}>
-          {left === 0 ? "⏱️ Time’s up" : `⏱️ ${fmt(left)}`}
+          {left === 0 ? tr(lang, "⏱️ Time’s up", "⏱️ Zeit ist um") : `⏱️ ${fmt(left)}`}
         </div>
       </div>
 
@@ -292,7 +298,7 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
                   {it.prompt && <div className="text-sm font-semibold text-[#8A3030]">{it.prompt}</div>}
                   {it.audioUrl
                     ? <audio controls preload="none" src={it.audioUrl} className="w-full" />
-                    : <p className="text-sm text-[#3B2922]/60">🎧 Audio is being recorded — check back soon.</p>}
+                    : <p className="text-sm text-[#3B2922]/60">{tr(lang, "🎧 Audio is being recorded — check back soon.", "🎧 Das Audio wird gerade aufgenommen — schau bald wieder vorbei.")}</p>}
                 </div>
               );
               if (it.kind === "writing") {
@@ -300,14 +306,14 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
                 return (
                   <div key={it.id} className="rounded-xl bg-white/70 border border-[#E3A12F]/25 p-4 space-y-3">
                     <div className="font-semibold text-[#8A3030]">✍️ {it.prompt}</div>
-                    {(it.minWords || it.maxWords) && <div className="text-xs text-[#3B2922]/60">Richtwert: {it.minWords ?? "?"}–{it.maxWords ?? "?"} Wörter · {it.points} Punkte</div>}
+                    {(it.minWords || it.maxWords) && <div className="text-xs text-[#3B2922]/60">{tr(lang, `Guideline: ${it.minWords ?? "?"}–${it.maxWords ?? "?"} words · ${it.points} points`, `Richtwert: ${it.minWords ?? "?"}–${it.maxWords ?? "?"} Wörter · ${it.points} Punkte`)}</div>}
                     <textarea
                       value={answers[it.id] ?? ""}
                       onChange={(e) => saveWriting(it.id, e.target.value)}
-                      rows={7} placeholder="Schreib deinen Text hier…"
+                      rows={7} placeholder={tr(lang, "Write your text here…", "Schreib deinen Text hier…")}
                       className="w-full rounded-xl p-3 text-[15px] outline-none bg-white border-2 border-[#E3A12F]/40 focus:border-[#E3A12F] text-[#3B2922]"
                     />
-                    <div className="text-xs text-[#3B2922]/60">{words} Wörter · your correction unlocks with a free account after you finish</div>
+                    <div className="text-xs text-[#3B2922]/60">{words} {tr(lang, "words · your correction unlocks with a free account after you finish", "Wörter · deine Korrektur schaltet sich mit einem kostenlosen Konto frei, sobald du fertig bist")}</div>
                   </div>
                 );
               }
@@ -336,7 +342,7 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
                 <div key={it.id} className="space-y-2">
                   <div className="font-semibold text-[#3B2922]"><span className="text-[#3B2922]/50">{n}.</span> {it.prompt}</div>
                   <input value={answers[it.id] ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, [it.id]: e.target.value }))}
-                    placeholder="Deine Antwort…" className="w-full rounded-xl px-4 py-2.5 outline-none bg-white border-2 border-[#E3A12F]/40 focus:border-[#E3A12F] text-[#3B2922]" />
+                    placeholder={tr(lang, "Your answer…", "Deine Antwort…")} className="w-full rounded-xl px-4 py-2.5 outline-none bg-white border-2 border-[#E3A12F]/40 focus:border-[#E3A12F] text-[#3B2922]" />
                 </div>
               );
             })}
@@ -345,7 +351,7 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
       </div>
 
       <div className="sticky bottom-4 mt-6">
-        <button onClick={finish} className="w-full py-3.5 rounded-xl bg-[#8A3030] text-white font-bold shadow-lg hover:brightness-110">Finish &amp; see my score →</button>
+        <button onClick={finish} className="w-full py-3.5 rounded-xl bg-[#8A3030] text-white font-bold shadow-lg hover:brightness-110">{tr(lang, "Finish & see my score →", "Fertig & mein Ergebnis ansehen →")}</button>
       </div>
     </div>
   );
