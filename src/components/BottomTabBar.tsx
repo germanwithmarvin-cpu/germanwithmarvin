@@ -4,64 +4,46 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import LangToggle from "./LangToggle";
+import { useLang, tr } from "@/lib/i18n";
 
-// Mobile-Navigation als untere Tab-Leiste (nur < md). Desktop behält die
-// Seitenleiste (AppNav). Die 4 wichtigsten Bereiche sind immer sichtbar, „More"
-// öffnet ein Sheet mit allen übrigen — so entdecken Schüler alle Funktionen,
-// statt durch einen horizontalen Streifen scrollen zu müssen.
+// Mobile-Navigation als untere Tab-Leiste (nur < md). Vier Haupt-Reiter – gleich
+// wie die Desktop-Seitenleiste. Die früheren Einzelseiten leben in den Hubs
+// „Mein Weg" (/lernen) und „Live & Prüfung" (/live); das große „More"-Sheet
+// entfällt. „Mehr" hält nur noch Abmelden, Sprachumschalter und (für Lehrer)
+// die Lehrer-Tools.
 
 const PRIMARY = [
-  { href: "/dashboard", label: "Home", icon: "🏠" },
-  { href: "/booking", label: "1-on-1", icon: "🗓️" },
-  { href: "/training", label: "Training", icon: "🎓" },
-  { href: "/decks", label: "Cards", icon: "🗂️" },
-];
-
-const MORE = [
-  { href: "/exams", label: "Exam prep", icon: "📝" },
-  { href: "/course", label: "Weekend", icon: "📅" },
-  { href: "/lessons", label: "Lessons", icon: "🎬" },
-  { href: "/words", label: "Vocabulary", icon: "🔊" },
-  { href: "/game", label: "Word Rocket", icon: "🚀" },
-  { href: "/stories", label: "Stories", icon: "📖" },
-  { href: "/check", label: "Where you stand", icon: "🧭" },
-  { href: "/profile", label: "Profile", icon: "👤" },
+  { href: "/dashboard", en: "Today", de: "Heute", icon: "🏠", match: ["/dashboard"] },
+  { href: "/lernen", en: "My path", de: "Mein Weg", icon: "🧭", match: ["/lernen", "/lessons", "/training", "/decks", "/stories", "/game", "/check", "/review", "/study", "/words"] },
+  { href: "/live", en: "Live", de: "Live", icon: "🎓", match: ["/live", "/booking", "/course", "/exams", "/exam"] },
+  { href: "/profile", en: "Profile", de: "Profil", icon: "👤", match: ["/profile"] },
 ];
 
 const TEACHER_MORE = [
-  { href: "/admin", label: "Teacher area", icon: "🛠️" },
-  { href: "/buchhaltung", label: "Buchhaltung", icon: "📒" },
+  { href: "/admin", en: "Teacher area", de: "Lehrerbereich", icon: "🛠️" },
+  { href: "/buchhaltung", en: "Buchhaltung", de: "Buchhaltung", icon: "📒" },
 ];
 
 export default function BottomTabBar() {
   const path = usePathname();
   const router = useRouter();
+  const { lang } = useLang();
   const [open, setOpen] = useState(false);
   const [isTeacher, setIsTeacher] = useState(false);
-  const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return;
-      const { data } = await supabase.from("profiles").select("is_teacher, is_demo").eq("id", user.id).maybeSingle();
+      const { data } = await supabase.from("profiles").select("is_teacher").eq("id", user.id).maybeSingle();
       setIsTeacher(Boolean(data?.is_teacher));
-      setIsDemo(Boolean(data?.is_demo));
     });
   }, []);
 
-  const active = (href: string) => path === href || path.startsWith(href + "/");
-
-  // Demo-Konto darf nicht buchen → 1-on-1-Tab durch Lessons ersetzen; Lessons
-  // dann nicht doppelt im More-Sheet.
-  const primary = isDemo
-    ? PRIMARY.map((t) => (t.href === "/booking" ? { href: "/lessons", label: "Lessons", icon: "🎬" } : t))
-    : PRIMARY;
-  const moreItems = [
-    ...MORE.filter((m) => !(isDemo && m.href === "/lessons")),
-    ...(isTeacher ? TEACHER_MORE : []),
-  ];
-  const moreActive = moreItems.some((m) => active(m.href));
+  const active = (match: string[]) => match.some((m) => path === m || path.startsWith(m + "/"));
+  const moreItems = isTeacher ? TEACHER_MORE : [];
+  const moreActive = moreItems.some((m) => active([m.href]));
 
   async function signOut() {
     await createClient().auth.signOut();
@@ -71,7 +53,7 @@ export default function BottomTabBar() {
 
   return (
     <>
-      {/* „More"-Sheet */}
+      {/* „Mehr"-Sheet: Sprache, Abmelden (+ Lehrer-Tools) */}
       {open && (
         <div className="md:hidden fixed inset-0 z-[60]" onClick={() => setOpen(false)}>
           <div className="absolute inset-0 bg-black/40" />
@@ -81,24 +63,29 @@ export default function BottomTabBar() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-1 bg-gold/30 rounded-full mx-auto mb-4" />
-            <div className="grid grid-cols-3 gap-2">
-              {moreItems.map((m) => (
-                <Link
-                  key={m.href}
-                  href={m.href}
-                  onClick={() => setOpen(false)}
-                  className={`flex flex-col items-center gap-1 rounded-xl py-3 px-1 text-xs transition ${
-                    active(m.href) ? "bg-gold/20 text-cream" : "text-cream-dim hover:bg-gold/10"
-                  }`}
-                >
-                  <span className="text-2xl">{m.icon}</span>
-                  <span className="text-center leading-tight">{m.label}</span>
-                </Link>
-              ))}
+            {moreItems.length > 0 && (
+              <div className="grid grid-cols-3 gap-2">
+                {moreItems.map((m) => (
+                  <Link
+                    key={m.href}
+                    href={m.href}
+                    onClick={() => setOpen(false)}
+                    className={`flex flex-col items-center gap-1 rounded-xl py-3 px-1 text-xs transition ${
+                      active([m.href]) ? "bg-gold/20 text-cream" : "text-cream-dim hover:bg-gold/10"
+                    }`}
+                  >
+                    <span className="text-2xl">{m.icon}</span>
+                    <span className="text-center leading-tight">{tr(lang, m.en, m.de)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+            <div className="flex items-center justify-between mt-3">
+              <button onClick={signOut} className="text-sm text-cream-dim hover:text-cream py-2">
+                {tr(lang, "← Sign out", "← Abmelden")}
+              </button>
+              <LangToggle />
             </div>
-            <button onClick={signOut} className="w-full mt-3 text-sm text-cream-dim hover:text-cream py-2">
-              ← Sign out
-            </button>
           </div>
         </div>
       )}
@@ -109,16 +96,16 @@ export default function BottomTabBar() {
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex items-stretch">
-          {primary.map((t) => (
+          {PRIMARY.map((t) => (
             <Link
               key={t.href}
               href={t.href}
               className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition ${
-                active(t.href) ? "text-gold-bright" : "text-cream-dim"
+                active(t.match) ? "text-gold-bright" : "text-cream-dim"
               }`}
             >
               <span className="text-xl leading-none">{t.icon}</span>
-              <span>{t.label}</span>
+              <span>{tr(lang, t.en, t.de)}</span>
             </Link>
           ))}
           <button
@@ -128,7 +115,7 @@ export default function BottomTabBar() {
             }`}
           >
             <span className="text-xl leading-none">☰</span>
-            <span>More</span>
+            <span>{tr(lang, "More", "Mehr")}</span>
           </button>
         </div>
       </nav>

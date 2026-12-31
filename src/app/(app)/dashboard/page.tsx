@@ -16,6 +16,7 @@ import Lena from "@/components/training/Lena";
 import { hasBeenWelcomed } from "@/lib/onboarding";
 import { useRouter } from "next/navigation";
 import { trackPurchase } from "@/lib/track";
+import { useLang, tr } from "@/lib/i18n";
 
 // Rang anhand gelernter Karten (wie im Profil) – spielerische Stufe im Hero.
 const RANKS: [number, string, string][] = [
@@ -28,15 +29,8 @@ function rankFor(cards: number): { name: string; icon: string } {
   return { name: RANKS[i][1], icon: RANKS[i][2] };
 }
 
-const TILES = [
-  { href: "/lessons", icon: "🎬", label: "Lessons", sub: "Watch & practice" },
-  { href: "/decks", icon: "🗂️", label: "Flashcards", sub: "Learn vocabulary" },
-  { href: "/stories", icon: "📖", label: "Stories", sub: "Read at your level" },
-  { href: "/review", icon: "🔁", label: "Review", sub: "Refresh known cards" },
-];
-
 // Rotierende Lern-Tipps – bei jedem Laden erscheint ein zufälliger.
-const TIPS = [
+const TIPS_EN = [
   "Study a little every day — 15 focused minutes beat a two-hour cram session.",
   "Say new words out loud. Hearing yourself helps them stick.",
   "Learn whole phrases, not just single words — you’ll sound natural faster.",
@@ -56,14 +50,37 @@ const TIPS = [
   "Use new words in your own sentences — active use beats passive reading.",
   "Celebrate small wins. Motivation is the real secret to fluency.",
 ];
+const TIPS_DE = [
+  "Lerne jeden Tag ein bisschen — 15 konzentrierte Minuten schlagen zwei Stunden am Stück.",
+  "Sprich neue Wörter laut aus. Dich selbst zu hören hilft beim Merken.",
+  "Lerne ganze Wendungen statt einzelner Wörter — so klingst du schneller natürlich.",
+  "Wiederhole kurz vor dem Schlafen; dein Gehirn festigt Sprache über Nacht.",
+  "Fehler sind Fortschritt. Jeder korrigierte Fehler ist ein Wort fürs Leben.",
+  "Beschrifte Dinge zu Hause auf Deutsch — Kühlschrank, Tür, Spiegel, Tisch.",
+  "Stell dein Handy auf Deutsch — ein kostenloses tägliches Training.",
+  "Übersetze nicht Wort für Wort — versuch, direkt auf Deutsch zu denken.",
+  "Hör deutsche Podcasts oder Musik, auch nur nebenbei.",
+  "Konzentriere dich zuerst auf die häufigsten Wörter — sie decken fast alles ab.",
+  "Sprich ab Tag eins. Perfekte Grammatik kann warten, Kommunikation nicht.",
+  "Führ ein kleines Heft für neue Wörter, die dir im Alltag begegnen.",
+  "Schau eine Lektion ohne Untertitel nochmal, wenn du sie verstanden hast.",
+  "Setz dir ein winziges Tagesziel — eine Lektion oder zehn Karten — und halte die Serie.",
+  "Lerne Nomen immer mit Artikel (der/die/das). Immer.",
+  "Shadowing: sprich einen Satz direkt nach, im gleichen Rhythmus.",
+  "Benutze neue Wörter in eigenen Sätzen — aktiv schlägt passiv.",
+  "Feiere kleine Erfolge. Motivation ist das eigentliche Geheimnis.",
+];
 
-export default function Dashboard() {
+type NextStep = { eyebrow: string; title: string; sub: string; href: string; cta: string; icon: string };
+
+export default function Heute() {
+  const { lang } = useLang();
   const [progress, setProgress] = useState<Progress>({ completedLessons: [], xp: 0 });
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [access, setAccess] = useState<Access | null>(null);
   const [due, setDue] = useState<number | null>(null);
   const [firstName, setFirstName] = useState("");
-  const [tip, setTip] = useState<string | null>(null);
+  const [tipIdx, setTipIdx] = useState<number | null>(null);
   const router = useRouter();
   const [email, setEmail] = useState<string | undefined>();
   const [streak, setStreak] = useState(0);
@@ -104,7 +121,7 @@ export default function Dashboard() {
       setEmail(user?.email ?? undefined);
     });
 
-    setTip(TIPS[Math.floor(Math.random() * TIPS.length)]);
+    setTipIdx(Math.floor(Math.random() * TIPS_EN.length));
   }, []);
 
   const done = progress.completedLessons.length;
@@ -112,38 +129,71 @@ export default function Dashboard() {
   const pct = total ? Math.round((done / total) * 100) : 0;
   const nextLesson = lessons.find((l) => !progress.completedLessons.includes(l.id));
   const rank = rankFor(learned);
+  const tip = tipIdx == null ? null : (lang === "de" ? TIPS_DE : TIPS_EN)[tipIdx];
+
+  // DER rote Faden: genau EIN nächster Schritt. Priorität = fällige Karten (die
+  // tägliche Gewohnheit) → nächstes Video → sonst Grammatik-Training.
+  const next: NextStep = (() => {
+    const eyebrow = tr(lang, "Your next step", "Dein nächster Schritt");
+    const cta = tr(lang, "Keep learning", "Weiterlernen");
+    if (due && due > 0) {
+      return { eyebrow, title: tr(lang, "Today’s flashcards", "Heutige Karten lernen"), sub: tr(lang, `${due} card${due === 1 ? "" : "s"} due today`, `${due} Karte${due === 1 ? "" : "n"} sind heute dran`), href: "/study/today", cta, icon: "🗂️" };
+    }
+    if (nextLesson) {
+      return { eyebrow, title: nextLesson.title, sub: tr(lang, `Video · ${nextLesson.level} · ${nextLesson.durationMin} min`, `Video · ${nextLesson.level} · ${nextLesson.durationMin} Min`), href: `/lessons/${nextLesson.id}`, cta, icon: "🎬" };
+    }
+    if (due === 0 && total > 0 && done >= total) {
+      return { eyebrow: tr(lang, "Great going", "Stark dabei"), title: tr(lang, "Grammar training", "Grammatik-Training"), sub: tr(lang, "Reinforce what you know — keep moving on your path", "Festige, was du kannst – weiter auf deinem Weg"), href: "/training", cta: tr(lang, "Keep practising", "Weiter üben"), icon: "🎓" };
+    }
+    return { eyebrow, title: tr(lang, "Continue on your path", "Auf deinem Weg weitermachen"), sub: tr(lang, "Videos, cards and training — step by step", "Videos, Karten und Training – Schritt für Schritt"), href: "/lernen", cta, icon: "🧭" };
+  })();
 
   return (
     <div className="space-y-7">
-      {/* ---------- Begrüßungs-Hero ---------- */}
+      {/* ---------- Heute-Hero: Begrüßung + EIN nächster Schritt ---------- */}
       <div className="card study-card p-6 md:p-7 relative overflow-hidden">
         <div className="absolute -right-16 -top-20 w-64 h-64 rounded-full pointer-events-none" style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--gold) 26%, transparent), transparent 70%)" }} aria-hidden="true" />
+
+        {/* Kopf: Avatar + Name + Mini-Statistik */}
         <div className="relative flex flex-col sm:flex-row sm:items-center gap-5">
-          <div className="w-20 h-20 shrink-0 rounded-full p-[3px]" style={{ background: "linear-gradient(150deg, var(--gold-bright), var(--bordeaux))" }}>
+          <div className="w-16 h-16 shrink-0 rounded-full p-[3px]" style={{ background: "linear-gradient(150deg, var(--gold-bright), var(--bordeaux))" }}>
             <div className="w-full h-full rounded-full overflow-hidden bg-surface grid place-items-center">
-              {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" /> : <span className="text-3xl">{rank.icon}</span>}
+              {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" /> : <span className="text-2xl">{rank.icon}</span>}
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl md:text-3xl font-bold">Hi {firstName || "there"}! <span className="align-middle">👋</span></h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold" style={{ background: "color-mix(in srgb, var(--gold) 22%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 45%, transparent)", color: "var(--bordeaux)" }}>
+            <h1 className="text-xl md:text-2xl font-bold">Hi {firstName || "there"}! <span className="align-middle">👋</span></h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "color-mix(in srgb, var(--gold) 22%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 45%, transparent)", color: "var(--bordeaux)" }}>
                 <span>{rank.icon}</span> {rank.name}
               </span>
-              <span className="text-sm text-cream-dim">Keep the momentum going.</span>
             </div>
           </div>
-          {/* Mini-Statistik */}
           <div className="flex gap-2 sm:gap-3 shrink-0">
-            <MiniStat icon="🔥" value={streak} label="day streak" />
-            <MiniStat icon="🎴" value={learned} label="cards" />
+            <MiniStat icon="🔥" value={streak} label={tr(lang, "day streak", "Tage-Serie")} />
+            <MiniStat icon="🎴" value={learned} label={tr(lang, "cards", "Karten")} />
             <MiniStat icon="⭐" value={progress.xp} label="XP" />
           </div>
         </div>
+
+        {/* DER eine nächste Schritt – die dominante Aktion der ganzen Seite */}
+        <div className="relative mt-6 rounded-2xl p-5 md:p-6" style={{ background: "color-mix(in srgb, var(--gold) 15%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 32%, transparent)" }}>
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 shrink-0 grid place-items-center rounded-2xl text-2xl" style={{ background: "color-mix(in srgb, var(--gold) 20%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 36%, transparent)" }}>{next.icon}</div>
+            <div className="min-w-0">
+              <div className="text-xs uppercase tracking-wide text-gold-bright font-semibold">{next.eyebrow}</div>
+              <div className="text-lg md:text-xl font-bold mt-0.5 leading-snug">{next.title}</div>
+              <div className="text-sm text-cream-dim mt-0.5">{next.sub}</div>
+            </div>
+          </div>
+          <Link href={next.href} className="btn-gold w-full sm:w-auto px-7 py-3.5 mt-4 text-center text-lg font-bold inline-block">{next.cta} →</Link>
+        </div>
+
+        {/* Fortschrittsbalken (dezent, kein zweiter CTA) */}
         {total > 0 && (
           <div className="relative mt-5">
             <div className="flex justify-between text-xs text-cream-dim mb-1.5">
-              <span>Lesson progress</span><span className="text-gold-bright font-medium">{done}/{total} · {pct}%</span>
+              <span>{tr(lang, "Your progress", "Dein Fortschritt")}</span><span className="text-gold-bright font-medium">{done}/{total} {tr(lang, "lessons", "Lektionen")} · {pct}%</span>
             </div>
             <div className="h-2 rounded-full bg-bordeaux-deep/60 overflow-hidden">
               <div className="h-full rounded-full bg-gradient-to-r from-gold to-gold-bright transition-all" style={{ width: `${pct}%` }} />
@@ -152,13 +202,12 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Lena mit dem Tipp des Tages – eine Figur, die mitlernt, wirkt anders als ein Hinweiskasten */}
+      {/* Lena mit dem Tipp des Tages */}
       {tip && (
         <div className="flex items-end gap-3 sm:gap-4">
-          <Lena mood="wave" size={190} className="shrink-0 -mb-1" />
+          <Lena mood="wave" size={160} className="shrink-0 -mb-1" />
           <div className="relative flex-1 rounded-2xl px-4 py-3.5 mb-3"
             style={{ background: "color-mix(in srgb, var(--gold) 14%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 28%, transparent)" }}>
-            {/* Sprechblasen-Zipfel nach links */}
             <span className="absolute -left-2 bottom-5 w-4 h-4 rotate-45"
               style={{ background: "color-mix(in srgb, var(--gold) 14%, var(--surface))", borderLeft: "1px solid color-mix(in srgb, var(--gold) 28%, transparent)", borderBottom: "1px solid color-mix(in srgb, var(--gold) 28%, transparent)" }} />
             <div className="text-[13px] font-semibold text-gold-bright mb-0.5">Lena</div>
@@ -171,64 +220,34 @@ export default function Dashboard() {
       {access && access.tier === "none" && (
         <div className="card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-gold/30">
           <div>
-            <div className="font-semibold">🔓 Unlock full access</div>
+            <div className="font-semibold">🔓 {tr(lang, "Unlock full access", "Vollen Zugang freischalten")}</div>
             <div className="text-sm text-cream-dim mt-0.5">
-              Get <span className="text-cream">German Simplified — All-Access</span>: all videos, exercises, flashcards & stories for {priceLabel()}/month ({TAX_NOTE}). Cancel anytime.
+              {tr(lang, "Get", "Hol dir")} <span className="text-cream">German Simplified — All-Access</span>: {tr(lang, "all videos, exercises, flashcards & stories for", "alle Videos, Übungen, Karten & Geschichten für")} {priceLabel()}/{tr(lang, "month", "Monat")} ({TAX_NOTE}). {tr(lang, "Cancel anytime.", "Jederzeit kündbar.")}
             </div>
           </div>
           <div className="flex flex-col items-stretch sm:items-end gap-1.5 shrink-0">
-            <a href={checkoutUrl(email)} className="btn-gold px-5 py-2.5 text-sm text-center whitespace-nowrap">Get full access — {priceLabel()}/mo</a>
-            <Link href="/redeem" className="text-xs text-cream-dim hover:text-cream underline underline-offset-4 text-center">I have a code</Link>
+            <a href={checkoutUrl(email)} className="btn-gold px-5 py-2.5 text-sm text-center whitespace-nowrap">{tr(lang, "Get full access", "Vollzugang holen")} — {priceLabel()}/mo</a>
+            <Link href="/redeem" className="text-xs text-cream-dim hover:text-cream underline underline-offset-4 text-center">{tr(lang, "I have a code", "Ich habe einen Code")}</Link>
           </div>
         </div>
       )}
 
-      {/* ---------- Weitermachen ---------- */}
-      <div>
-        <h2 className="text-lg font-semibold mb-3">Continue where you left off</h2>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="card p-5 flex flex-col relative overflow-hidden">
-            <div className="absolute right-4 top-4 text-3xl opacity-20">🎬</div>
-            <div className="text-sm text-cream-dim">Next lesson</div>
-            {nextLesson ? (
-              <>
-                <div className="text-lg font-semibold mt-1 flex-1">{nextLesson.title}</div>
-                <div className="text-sm text-cream-dim">{nextLesson.level} · {nextLesson.durationMin} min</div>
-                <Link href={`/lessons/${nextLesson.id}`} className="btn-gold px-5 py-2.5 mt-3 text-center">Start lesson →</Link>
-              </>
-            ) : (
-              <>
-                <div className="text-lg font-semibold mt-1 flex-1">All lessons done! 🎉</div>
-                <Link href="/lessons" className="btn-outline px-5 py-2.5 mt-3 text-center">Review lessons</Link>
-              </>
-            )}
+      {/* ---------- Ruhige Sekundär-Aktionen (kein konkurrierender Haupt-CTA) ---------- */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Link href="/review" className="card p-4 flex items-center gap-3 hover:border-gold/50 transition group">
+          <div className="w-10 h-10 grid place-items-center rounded-xl text-xl shrink-0" style={{ background: "color-mix(in srgb, var(--gold) 14%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 28%, transparent)" }}>🔁</div>
+          <div className="min-w-0">
+            <div className="font-semibold group-hover:text-cream">{tr(lang, "Review weak words", "Schwache Wörter wiederholen")}</div>
+            <div className="text-xs text-cream-dim">{tr(lang, "Keep what you know fresh", "Frisch halten, was du schon kannst")}</div>
           </div>
-
-          <div className="card p-5 flex flex-col relative overflow-hidden">
-            <div className="absolute right-4 top-4 text-3xl opacity-20">🗂️</div>
-            <div className="text-sm text-cream-dim">Flashcards for today</div>
-            <div className="flex items-baseline gap-2 mt-1 flex-1">
-              <span className="text-4xl font-bold text-gold-bright">{due ?? "…"}</span>
-              <span className="text-cream-dim">card{due === 1 ? "" : "s"} due</span>
-            </div>
-            {due === 0 && <p className="text-sm text-cream-dim mb-3">All caught up — new cards unlock daily. 🎉</p>}
-            <Link href="/study/today" className="btn-gold px-5 py-2.5 mt-1 text-center">{due === 0 ? "Study anyway" : "Study now →"}</Link>
+        </Link>
+        <Link href="/lernen" className="card p-4 flex items-center gap-3 hover:border-gold/50 transition group">
+          <div className="w-10 h-10 grid place-items-center rounded-xl text-xl shrink-0" style={{ background: "color-mix(in srgb, var(--gold) 14%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 28%, transparent)" }}>🧭</div>
+          <div className="min-w-0">
+            <div className="font-semibold group-hover:text-cream">{tr(lang, "See your whole path", "Deinen ganzen Weg ansehen")}</div>
+            <div className="text-xs text-cream-dim">{tr(lang, "Videos, training, cards & stories", "Videos, Training, Karten & Geschichten")}</div>
           </div>
-        </div>
-      </div>
-
-      {/* ---------- Schnellzugriff ---------- */}
-      <div>
-        <h2 className="text-lg font-semibold mb-3">Jump back in</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {TILES.map((t) => (
-            <Link key={t.href} href={t.href} className="card p-5 hover:border-gold/50 transition group">
-              <div className="w-12 h-12 grid place-items-center rounded-2xl text-2xl transition group-hover:scale-105" style={{ background: "color-mix(in srgb, var(--gold) 16%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 30%, transparent)" }}>{t.icon}</div>
-              <div className="font-semibold mt-3 group-hover:text-cream">{t.label}</div>
-              <div className="text-xs text-cream-dim">{t.sub}</div>
-            </Link>
-          ))}
-        </div>
+        </Link>
       </div>
     </div>
   );
