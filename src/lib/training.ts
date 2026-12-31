@@ -29,6 +29,8 @@ export type Unit = {
   theory: string;
   lessonId: string | null;
   sortOrder: number;
+  // Dauerhaft gratis (erste Einheit je Level), serverseitig per RLS gesteuert.
+  isFree: boolean;
 };
 
 export type UnitProgress = { mastery: number; attempts: number; completedAt: string | null };
@@ -43,6 +45,7 @@ function toUnit(r: Record<string, unknown>): Unit {
     theory: (r.theory as string) ?? "",
     lessonId: (r.lesson_id as string) ?? null,
     sortOrder: (r.sort_order as number) ?? 0,
+    isFree: (r.is_free as boolean) ?? false,
   };
 }
 

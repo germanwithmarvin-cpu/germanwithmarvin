@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getUnits, getMyProgress, type Unit, type UnitProgress } from "@/lib/training";
-import { getAccess } from "@/lib/access";
-import Paywall from "@/components/Paywall";
+import { getAccess, type AccessTier } from "@/lib/access";
 import Lena from "@/components/training/Lena";
 import { CHECK_QUESTIONS } from "@/lib/grammarCheck";
 import { useLang, tr } from "@/lib/i18n";
@@ -16,22 +15,22 @@ export default function TrainingPage() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [progress, setProgress] = useState<Record<string, UnitProgress>>({});
   const [loading, setLoading] = useState(true);
-  const [blocked, setBlocked] = useState(false);
+  const [tier, setTier] = useState<AccessTier>("none");
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Gratis-Nutzer bekommen per RLS nur die gratis erste Einheit je Level
+      // zurück – also laden wir immer und sperren im UI, statt alles zu blocken.
       const access = await getAccess();
-      if (access.tier !== "full") { if (!cancelled) { setBlocked(true); setLoading(false); } return; }
       const [u, p] = await Promise.all([getUnits(), getMyProgress()]);
       if (cancelled) return;
-      setUnits(u); setProgress(p); setLoading(false);
+      setTier(access.tier); setUnits(u); setProgress(p); setLoading(false);
     })();
     return () => { cancelled = true; };
   }, []);
 
-  if (blocked) return <Paywall title={tr(lang, "Unlock the training course", "Den Trainingskurs freischalten")} />;
-
+  const isFull = tier === "full";
   const mastered = units.filter((u) => (progress[u.id]?.mastery ?? 0) >= 80).length;
 
   return (
@@ -54,9 +53,23 @@ export default function TrainingPage() {
         )}
       </div>
 
+      {/* Gratis-Zugang: erste Einheit je Level offen, Rest hinter dem Abo. */}
+      {!loading && !isFull && (
+        <Link href="/pricing" className="card p-4 flex items-center gap-3 transition hover:border-gold/50"
+          style={{ borderLeft: "5px solid var(--gold)" }}>
+          <span className="text-2xl shrink-0">🔓</span>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-cream">{tr(lang, "You're on the free plan", "Du bist im Gratis-Zugang")}</div>
+            <p className="text-sm text-cream-dim">{tr(lang, "The first unit of each level is free. Unlock every unit, the grammar check, mixed practice & drills.", "Die erste Einheit jedes Levels ist gratis. Schalte alle Einheiten, den Grammatik-Check, freies Üben & Drills frei.")}</p>
+          </div>
+          <span className="btn-gold px-4 py-2 text-sm shrink-0 whitespace-nowrap">{tr(lang, "Upgrade", "Freischalten")}</span>
+        </Link>
+      )}
+
       {/* Check und freies Training stehen bewusst vor den Einheiten: wer nicht
-          weiss, wo es hakt, faengt sonst bei Einheit 1 an, obwohl die sitzt. */}
-      {!loading && units.length > 0 && (
+          weiss, wo es hakt, faengt sonst bei Einheit 1 an, obwohl die sitzt.
+          Nur für Vollzugang – die Ziele dahinter sind komplett Abo. */}
+      {isFull && !loading && units.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/check" className="card p-5 flex items-start gap-4 transition hover:border-gold/50"
             style={{ borderLeft: "5px solid var(--gold)" }}>
@@ -82,7 +95,7 @@ export default function TrainingPage() {
       )}
 
       {/* Reife-Tests: bin ich bereit fuers naechste Level? (Filter des Checks) */}
-      {!loading && units.length > 0 && (
+      {isFull && !loading && units.length > 0 && (
         <div>
           <div className="text-xs font-extrabold uppercase tracking-[0.16em] mb-2" style={{ color: "var(--bordeaux)" }}>
             {tr(lang, "Am I ready to level up?", "Bin ich bereit fürs nächste Level?")}
@@ -149,11 +162,13 @@ export default function TrainingPage() {
                 return (
                   <div key={u.id} className="card p-4 flex flex-col gap-2 transition hover:border-gold/50">
                     <Link href={`/training/${u.slug}`} className="flex flex-col gap-2 flex-1">{body}</Link>
-                    <Link href={`/training/${u.slug}/drill`}
-                      className="mt-1 pt-2.5 flex items-center gap-1.5 text-xs font-bold transition hover:opacity-80"
-                      style={{ borderTop: "1px solid color-mix(in srgb, var(--gold) 22%, transparent)", color: "var(--bordeaux)" }}>
-                      🔥 {tr(lang, "Intensive drill", "Intensiv-Drill")} <span className="text-gold-bright">→</span>
-                    </Link>
+                    {isFull && (
+                      <Link href={`/training/${u.slug}/drill`}
+                        className="mt-1 pt-2.5 flex items-center gap-1.5 text-xs font-bold transition hover:opacity-80"
+                        style={{ borderTop: "1px solid color-mix(in srgb, var(--gold) 22%, transparent)", color: "var(--bordeaux)" }}>
+                        🔥 {tr(lang, "Intensive drill", "Intensiv-Drill")} <span className="text-gold-bright">→</span>
+                      </Link>
+                    )}
                   </div>
                 );
               })}

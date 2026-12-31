@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { estimateLevel, saveExamResult, type Question, type ExamResult } from "@/lib/exam";
 import { buildPlacementExam } from "@/lib/placement";
+import { setMyLevel, type Cefr } from "@/lib/level";
 import { useLang, tr } from "@/lib/i18n";
 
 type Phase = "intro" | "running" | "result";
@@ -38,6 +39,8 @@ export default function ExamPage() {
       setResult(r);
       setPhase("result");
       await saveExamResult(r);
+      // Das erkannte Level ist jetzt die kanonische Quelle für den Heute-Plan.
+      await setMyLevel(r.level as Cefr);
     }
   }
 

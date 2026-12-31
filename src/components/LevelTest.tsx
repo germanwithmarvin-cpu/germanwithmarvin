@@ -13,6 +13,7 @@ import { PLACEMENT_ITEMS } from "@/lib/placement";
 import { REVIEWS, PREPLY_STATS } from "@/lib/reviews";
 import { getPlacement, type PItem, type PSection, type Lv } from "@/lib/placementTest";
 import { getAttribution } from "@/lib/attribution";
+import { PENDING_LEVEL_KEY } from "@/lib/level";
 import { SITE } from "@/lib/config";
 
 // Öffentliche Werbe-Landingpage (FB-Ads): mehrteiliger Gratis-Einstufungstest
@@ -126,6 +127,9 @@ export default function LevelTest() {
     if (secIdx < sections.length - 1) { setSecIdx(secIdx + 1); document.getElementById("test")?.scrollIntoView({ behavior: "smooth" }); }
     else {
       setPhase("result"); fbq("Lead");
+      // Level für die Registrierung merken: /register liest es und gibt es als
+      // user_metadata.cefr_level mit -> das Funnel-Level geht nicht mehr verloren.
+      try { window.localStorage.setItem(PENDING_LEVEL_KEY, result.level); } catch { /* egal */ }
       const a = getAttribution();
       fetch("/api/level-test-done", {
         method: "POST", headers: { "Content-Type": "application/json" },

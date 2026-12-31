@@ -10,6 +10,7 @@ import { countDueToday, getLearnedSummary } from "@/lib/study";
 import { getStats } from "@/lib/stats";
 import { getMyAvatar } from "@/lib/profile";
 import { getAccess, type Access } from "@/lib/access";
+import { getMyLevel, type Cefr } from "@/lib/level";
 import { createClient } from "@/lib/supabase/client";
 import { checkoutUrl, priceLabel, TAX_NOTE } from "@/lib/config";
 import Lena from "@/components/training/Lena";
@@ -78,6 +79,7 @@ export default function Heute() {
   const [progress, setProgress] = useState<Progress>({ completedLessons: [], xp: 0 });
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [access, setAccess] = useState<Access | null>(null);
+  const [cefr, setCefr] = useState<Cefr | null>(null);
   const [due, setDue] = useState<number | null>(null);
   const [firstName, setFirstName] = useState("");
   const [tipIdx, setTipIdx] = useState<number | null>(null);
@@ -109,6 +111,7 @@ export default function Heute() {
     loadProgress().then(setProgress);
     getLessons().then(setLessons);
     getAccess().then(setAccess);
+    getMyLevel().then(setCefr);
     countDueToday().then(setDue);
     getStats().then((s) => setStreak(s.streak));
     getLearnedSummary().then((s) => setLearned(s.total));
@@ -127,20 +130,30 @@ export default function Heute() {
   const done = progress.completedLessons.length;
   const total = lessons.length;
   const pct = total ? Math.round((done / total) * 100) : 0;
-  const nextLesson = lessons.find((l) => !progress.completedLessons.includes(l.id));
+  // Nächstes Video möglichst im eigenen Level, sonst das erste offene. Für
+  // Gratis-Nutzer liefert getLessons() ohnehin nur die gratis erste je Level.
+  const notDone = (ls: Lesson[]) => ls.find((l) => !progress.completedLessons.includes(l.id));
+  const nextLesson = cefr ? (notDone(lessons.filter((l) => l.level === cefr)) ?? notDone(lessons)) : notDone(lessons);
   const rank = rankFor(learned);
   const tip = tipIdx == null ? null : (lang === "de" ? TIPS_DE : TIPS_EN)[tipIdx];
 
   // DER rote Faden: genau EIN nächster Schritt. Priorität = fällige Karten (die
   // tägliche Gewohnheit) → nächstes Video → sonst Grammatik-Training.
   const next: NextStep = (() => {
-    const eyebrow = tr(lang, "Your next step", "Dein nächster Schritt");
+    const eyebrow = cefr
+      ? tr(lang, `Your ${cefr} plan`, `Dein ${cefr}-Plan`)
+      : tr(lang, "Your next step", "Dein nächster Schritt");
     const cta = tr(lang, "Keep learning", "Weiterlernen");
     if (due && due > 0) {
       return { eyebrow, title: tr(lang, "Today’s flashcards", "Heutige Karten lernen"), sub: tr(lang, `${due} card${due === 1 ? "" : "s"} due today`, `${due} Karte${due === 1 ? "" : "n"} sind heute dran`), href: "/study/today", cta, icon: "🗂️" };
     }
     if (nextLesson) {
       return { eyebrow, title: nextLesson.title, sub: tr(lang, `Video · ${nextLesson.level} · ${nextLesson.durationMin} min`, `Video · ${nextLesson.level} · ${nextLesson.durationMin} Min`), href: `/lessons/${nextLesson.id}`, cta, icon: "🎬" };
+    }
+    // Wert-Moment-Wand: Gratis-Nutzer hat die Gratis-Lektionen durch -> Upgrade
+    // wird DER nächste Schritt (statt einer Sperre auf einer zufälligen Seite).
+    if (access && access.tier === "none") {
+      return { eyebrow: tr(lang, "You're ready for more", "Bereit für mehr"), title: tr(lang, "Unlock your full plan", "Schalte deinen ganzen Plan frei"), sub: tr(lang, "You've finished the free lessons — open every lesson, all training & flashcards", "Du hast die Gratis-Lektionen geschafft — alle Lektionen, das ganze Training & die Karten frei"), href: "/pricing", cta: tr(lang, "See plans", "Pläne ansehen"), icon: "🔓" };
     }
     if (due === 0 && total > 0 && done >= total) {
       return { eyebrow: tr(lang, "Great going", "Stark dabei"), title: tr(lang, "Grammar training", "Grammatik-Training"), sub: tr(lang, "Reinforce what you know — keep moving on your path", "Festige, was du kannst – weiter auf deinem Weg"), href: "/training", cta: tr(lang, "Keep practising", "Weiter üben"), icon: "🎓" };
@@ -167,6 +180,11 @@ export default function Heute() {
               <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "color-mix(in srgb, var(--gold) 22%, var(--surface))", border: "1px solid color-mix(in srgb, var(--gold) 45%, transparent)", color: "var(--bordeaux)" }}>
                 <span>{rank.icon}</span> {rank.name}
               </span>
+              {cefr && (
+                <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "color-mix(in srgb, var(--bordeaux) 14%, var(--surface))", border: "1px solid color-mix(in srgb, var(--bordeaux) 40%, transparent)", color: "var(--bordeaux)" }}>
+                  🎯 {tr(lang, "Level", "Niveau")} {cefr}
+                </span>
+              )}
             </div>
           </div>
           <div className="flex gap-2 sm:gap-3 shrink-0">

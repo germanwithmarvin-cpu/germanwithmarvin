@@ -7,7 +7,6 @@ import type { Lesson } from "@/lib/data";
 import { getLessons } from "@/lib/lessons";
 import { loadProgress } from "@/lib/progress";
 import { getAccess, type AccessTier } from "@/lib/access";
-import Paywall from "@/components/Paywall";
 import { youTubeId } from "@/components/VideoPlayer";
 import { useLang, tr } from "@/lib/i18n";
 
@@ -44,8 +43,6 @@ export default function LessonsPage() {
   const pct = ordered.length ? Math.round((doneCount / ordered.length) * 100) : 0;
   const nextId = ordered.find((l) => !doneSet.has(l.id))?.id;
 
-  if (!loading && tier !== "full") return <Paywall title={tr(lang, "Unlock all video lessons", "Alle Video-Lektionen freischalten")} />;
-
   return (
     <div className="space-y-8">
       {/* Kopf + Fortschritt */}
@@ -67,8 +64,21 @@ export default function LessonsPage() {
         )}
       </div>
 
+      {/* Gratis-Zugang: erste Lektion je Level (+ Intro) offen, Rest hinter dem Abo. */}
+      {!loading && tier !== "full" && (
+        <Link href="/pricing" className="card p-4 flex items-center gap-3 transition hover:border-gold/50"
+          style={{ borderLeft: "5px solid var(--gold)" }}>
+          <span className="text-2xl shrink-0">🔓</span>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-cream">{tr(lang, "You're on the free plan", "Du bist im Gratis-Zugang")}</div>
+            <p className="text-sm text-cream-dim">{tr(lang, "The first lesson of every level is free. Unlock all lessons, exercises, flashcards & stories.", "Die erste Lektion jedes Levels ist gratis. Schalte alle Lektionen, Übungen, Karten & Geschichten frei.")}</p>
+          </div>
+          <span className="btn-gold px-4 py-2 text-sm shrink-0 whitespace-nowrap">{tr(lang, "Upgrade", "Freischalten")}</span>
+        </Link>
+      )}
+
       {loading && <p className="text-sm text-cream-dim">{tr(lang, "Loading lessons…", "Lädt Lektionen…")}</p>}
-      {!loading && ordered.length === 0 && <p className="text-sm text-cream-dim">{tr(lang, "No lessons yet — check back soon!", "Noch keine Lektionen — schau bald wieder vorbei!")}</p>}
+      {!loading && tier === "full" && ordered.length === 0 && <p className="text-sm text-cream-dim">{tr(lang, "No lessons yet — check back soon!", "Noch keine Lektionen — schau bald wieder vorbei!")}</p>}
 
       {LEVELS.map((lv) => {
         const items = lessons.filter((l) => l.level === lv);

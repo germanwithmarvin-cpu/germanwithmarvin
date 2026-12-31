@@ -56,22 +56,31 @@ export default function TrainingUnitPage() {
 
   // Trial-Tageslimit (5 Einheiten). Nur fuer zeitlich begrenzten Zugang aktiv.
   const [trialExpiresAt, setTrialExpiresAt] = useState<string | null>(null);
+  // Vollzugang? Steuert, ob der Drill-Einstieg (Abo-only) gezeigt wird.
+  const [isFull, setIsFull] = useState(false);
   const { claim } = useDailyLimit();
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Erst Zugang UND Einheit holen: Gratis erste Einheit je Level ist auch
+      // ohne Abo offen. Gesperrte Einheiten liefert getUnitBySlug per RLS gar
+      // nicht zurück (u null) -> Paywall statt "nicht verfügbar".
       const access = await getAccess();
-      if (access.tier !== "full") { if (!cancelled) setPhase("blocked"); return; }
-      // Trial: diese Einheit als eine der 5 taeglichen buchen (Wiederholung derselben
-      // Einheit ist gratis). Kontingent voll -> warme Upgrade-Wand statt der Einheit.
-      if (isTrialAccess(access) && !claim("units", slug)) {
+      const u = await getUnitBySlug(slug);
+      if (cancelled) return;
+      if (!cancelled) setIsFull(access.tier === "full");
+
+      const unlocked = access.tier === "full" || Boolean(u?.isFree);
+      if (!unlocked) { setPhase("blocked"); return; }
+      if (!u) { setPhase("missing"); return; }
+
+      // Trial-Tageslimit: nur für zahlende Trial-Nutzer; Gratis-Einheiten zählen
+      // nicht mit (Wiederholung derselben Einheit ist ohnehin gratis).
+      if (access.tier === "full" && isTrialAccess(access) && !u.isFree && !claim("units", slug)) {
         if (!cancelled) { setTrialExpiresAt(access.trialExpiresAt ?? null); setPhase("limit"); }
         return;
       }
-      const u = await getUnitBySlug(slug);
-      if (cancelled) return;
-      if (!u) { setPhase("missing"); return; }
 
       // Einheiten sind frei wählbar – kein sequentielles Freischalten mehr.
       const ex = await getExercises(u.id);
@@ -192,22 +201,24 @@ export default function TrainingUnitPage() {
             <button onClick={() => start()} className="btn-gold px-6 py-3 font-bold">{tr(lang, "Start practice →", "Übung starten →")}</button>
             <span className="text-xs text-cream-dim">{all.length} {tr(lang, "exercises", "Übungen")}</span>
           </div>
-          {/* Intensiv-Modus für jede Einheit. Bei Themen mit Wortliste sind es
-              endlos frische Aufgaben, sonst die Aufgaben der Einheit gemischt. */}
-          <Link href={`/training/${unit.slug}/drill`}
-            className="card p-4 flex items-center gap-4 transition hover:border-gold/50 mt-1"
-            style={{ borderLeft: "5px solid var(--bordeaux)" }}>
-            <div className="text-2xl shrink-0">🔥</div>
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-sm">{tr(lang, "Intensive drill", "Intensiv-Drill")}</div>
-              <p className="text-xs text-cream-dim mt-0.5">
-                {getDrillForUnit(unit.slug)
-                  ? tr(lang, "Endless fresh questions from the same pattern — go until it comes without thinking.", "Endlos frische Fragen nach demselben Muster — mach weiter, bis es ohne Nachdenken kommt.")
-                  : tr(lang, "A long run through this topic, reshuffled, with every mistake coming back until it sits.", "Ein langer Durchlauf durch dieses Thema, neu gemischt, mit jedem Fehler, der wiederkommt, bis er sitzt.")}
-              </p>
-            </div>
-            <span className="text-gold-bright shrink-0">→</span>
-          </Link>
+          {/* Intensiv-Modus für jede Einheit (Abo-only). Bei Themen mit Wortliste
+              sind es endlos frische Aufgaben, sonst die Aufgaben gemischt. */}
+          {isFull && (
+            <Link href={`/training/${unit.slug}/drill`}
+              className="card p-4 flex items-center gap-4 transition hover:border-gold/50 mt-1"
+              style={{ borderLeft: "5px solid var(--bordeaux)" }}>
+              <div className="text-2xl shrink-0">🔥</div>
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-sm">{tr(lang, "Intensive drill", "Intensiv-Drill")}</div>
+                <p className="text-xs text-cream-dim mt-0.5">
+                  {getDrillForUnit(unit.slug)
+                    ? tr(lang, "Endless fresh questions from the same pattern — go until it comes without thinking.", "Endlos frische Fragen nach demselben Muster — mach weiter, bis es ohne Nachdenken kommt.")
+                    : tr(lang, "A long run through this topic, reshuffled, with every mistake coming back until it sits.", "Ein langer Durchlauf durch dieses Thema, neu gemischt, mit jedem Fehler, der wiederkommt, bis er sitzt.")}
+                </p>
+              </div>
+              <span className="text-gold-bright shrink-0">→</span>
+            </Link>
+          )}
         </div>
       )}
 

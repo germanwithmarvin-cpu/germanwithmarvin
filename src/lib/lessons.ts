@@ -19,6 +19,7 @@ function fromRow(r: Record<string, unknown>): Lesson {
     quiz: (r.quiz as Lesson["quiz"]) ?? [],
     exercises: (r.exercises as Lesson["exercises"]) ?? [],
     materials: (r.materials as Lesson["materials"]) ?? [],
+    isFree: (r.is_free as boolean) ?? false,
   };
 }
 

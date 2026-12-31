@@ -52,27 +52,28 @@ export default function LessonPage() {
     if (!params.id) return;
     let cancelled = false;
     (async () => {
-      const access = await getAccess();
+      const [access, all] = await Promise.all([getAccess(), getLessons()]);
       if (cancelled) return;
-      if (access.tier !== "full") { setGate("blocked"); return; }
-      // Trial: dieses Video als eines der 5 taeglichen buchen (erneutes Ansehen
-      // desselben Videos ist gratis). Kontingent voll -> warme Upgrade-Wand.
-      if (isTrialAccess(access) && !claim("videos", params.id)) {
+      const i = all.findIndex((l) => l.id === params.id);
+      const lsn = i >= 0 ? all[i] : undefined;
+      setLesson(lsn);
+      setNextLesson(i >= 0 ? all[i + 1] : undefined);
+      setLoading(false);
+
+      // Gratis-Lektionen (erste je Level + Intro) sind auch ohne Abo offen.
+      // Ist die Lektion gesperrt, liefert getLessons() sie per RLS gar nicht
+      // zurück (lsn undefined) -> Paywall statt "nicht gefunden".
+      const unlocked = access.tier === "full" || Boolean(lsn?.isFree);
+      if (!unlocked) { setGate("blocked"); return; }
+      // Trial-Tageslimit (5 Videos) gilt nur für zahlende Trial-Nutzer und
+      // zählt Gratis-Lektionen nicht mit (erneutes Ansehen ist ohnehin gratis).
+      if (access.tier === "full" && isTrialAccess(access) && !lsn?.isFree && !claim("videos", params.id)) {
         setTrialExpiresAt(access.trialExpiresAt ?? null); setGate("limit"); return;
       }
       setGate("ok");
     })();
     return () => { cancelled = true; };
   }, [params.id, claim]);
-
-  useEffect(() => {
-    getLessons().then((all) => {
-      const i = all.findIndex((l) => l.id === params.id);
-      setLesson(i >= 0 ? all[i] : undefined);
-      setNextLesson(i >= 0 ? all[i + 1] : undefined);
-      setLoading(false);
-    });
-  }, [params.id]);
 
   useEffect(() => {
     if (!params.id) return;
