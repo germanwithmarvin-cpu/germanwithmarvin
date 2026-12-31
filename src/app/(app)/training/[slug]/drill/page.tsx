@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { checkAnswer, getUnitBySlug, getExercises, type Exercise } from "@/lib/training";
-import { getDrillForUnit, generateDrill, buildFallbackDrill } from "@/lib/drills";
+import { getDrillForUnit, buildFallbackDrill } from "@/lib/drills";
+import { getAiDrillRound } from "@/lib/drillPool";
 import { getAccess } from "@/lib/access";
 import { addXp } from "@/lib/progress";
 import Paywall from "@/components/Paywall";
@@ -36,8 +37,9 @@ export default function DrillPage() {
   const [title, setTitle] = useState("");
   // Quelle einer Runde: entweder aus der Wortliste generiert oder als Fallback
   // aus den vorhandenen Aufgaben der Einheit gemischt.
-  const [makeRound, setMakeRound] = useState<(() => Exercise[]) | null>(null);
-  const [fresh, setFresh] = useState(true); // true = generiert, false = Einheiten-Aufgaben
+  const [makeRound, setMakeRound] = useState<(() => Promise<Exercise[]>) | null>(null);
+  const [fresh, setFresh] = useState(true); // true = KI-generiert, false = Einheiten-Aufgaben
+  const [generating, setGenerating] = useState(false); // frische Aufgaben werden geholt
 
   const [queue, setQueue] = useState<Exercise[]>([]);
   const [pos, setPos] = useState(0);
@@ -61,12 +63,13 @@ export default function DrillPage() {
 
       const s = getDrillForUnit(slug);
       if (s) {
-        // Wortliste vorhanden: endlos frisch generieren.
+        // Wortliste vorhanden: frische Aufgaben aus dem KI-Pool ziehen
+        // (mit statischem Generator als Rückfall).
         if (cancelled) return;
         setTitle(s.title); setFresh(true);
-        const gen = () => generateDrill(s, COUNT);
+        const gen = () => getAiDrillRound(slug, COUNT);
         setMakeRound(() => gen);
-        beginRound(gen);
+        void beginRound(gen);
         return;
       }
 
@@ -78,19 +81,22 @@ export default function DrillPage() {
       if (cancelled) return;
       if (ex.length === 0) { setPhase("missing"); return; }
       setTitle(unit.title); setFresh(false);
-      const gen = () => buildFallbackDrill(ex, COUNT);
+      const gen = () => Promise.resolve(buildFallbackDrill(ex, COUNT));
       setMakeRound(() => gen);
-      beginRound(gen);
+      void beginRound(gen);
     })();
     return () => { cancelled = true; };
   }, [slug]);
 
-  const beginRound = (gen: () => Exercise[]) => {
-    const items = gen();
+  const beginRound = async (gen: () => Promise<Exercise[]>) => {
+    setGenerating(true);
+    let items: Exercise[] = [];
+    try { items = await gen(); } catch { items = []; }
     setQueue(items); setTotal(items.length); setPos(0); setRetry([]); setRound(1);
     setGiven(""); setLocked(false); setOk(false);
     setFirstPassRight(0); setCombo(0); setBestCombo(0); setSaved(false);
-    setPhase("practice");
+    setGenerating(false);
+    setPhase(items.length > 0 ? "practice" : "missing");
   };
 
   const ex = queue[pos];
@@ -135,6 +141,19 @@ export default function DrillPage() {
     <div className="card p-6 text-center space-y-3 max-w-lg mx-auto">
       <p className="font-semibold">{tr(lang, "There is no intensive drill for this topic (yet).", "Für dieses Thema gibt es (noch) keinen Intensiv-Drill.")}</p>
       <Link href={`/training/${slug}`} className="btn-outline inline-block px-5 py-2.5">{tr(lang, "Back to the topic", "Zurück zum Thema")}</Link>
+    </div>
+  );
+
+  // Frische Aufgaben werden geholt (Kaltstart generiert einmalig per KI).
+  if (generating) return (
+    <div className="max-w-2xl">
+      <div className="card p-8 text-center space-y-4">
+        <div className="flex justify-center"><Lena mood="explain" size={150} /></div>
+        <p className="font-semibold">{tr(lang, "Preparing fresh questions…", "Frische Fragen werden vorbereitet…")}</p>
+        <div className="mx-auto w-40 h-1.5 rounded-full bg-bordeaux-deep/60 overflow-hidden">
+          <div className="h-full w-1/2 rounded-full animate-pulse" style={{ background: "var(--gold-bright)" }} />
+        </div>
+      </div>
     </div>
   );
 
@@ -222,7 +241,7 @@ export default function DrillPage() {
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        <button onClick={() => makeRound && beginRound(makeRound)} className="btn-gold px-6 py-3 font-bold">{tr(lang, `Another ${COUNT} →`, `Noch ${COUNT} →`)}</button>
+        <button onClick={() => { if (makeRound) void beginRound(makeRound); }} className="btn-gold px-6 py-3 font-bold">{tr(lang, `Another ${COUNT} →`, `Noch ${COUNT} →`)}</button>
         <Link href={`/training/${slug}`} className="btn-outline px-6 py-3">{tr(lang, "Back to the topic", "Zurück zum Thema")}</Link>
       </div>
     </div>
