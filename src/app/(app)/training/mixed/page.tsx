@@ -9,6 +9,7 @@ import Paywall from "@/components/Paywall";
 import ExerciseView from "@/components/training/ExerciseView";
 import Lena from "@/components/training/Lena";
 import Theory from "@/components/training/Theory";
+import { useLang, tr } from "@/lib/i18n";
 
 // Freies Training: Aufgaben quer über die Themen, die der Schüler schon
 // bearbeitet hat. Interleaving statt Blocktraining – näher am echten Sprechen,
@@ -18,8 +19,10 @@ import Theory from "@/components/training/Theory";
 // Antwort wird trotzdem protokolliert (Grundlage für den Schwächen-Fokus), und
 // richtige Antworten geben XP.
 
-const PRAISE = ["Nailed it!", "Exactly.", "Nice — keep going!", "That was clean."];
-const CONSOLE_LINES = ["So close — look:", "Almost! Here is why:", "No worries, this is the bit:"];
+const PRAISE_EN = ["Nailed it!", "Exactly.", "Nice — keep going!", "That was clean."];
+const PRAISE_DE = ["Sitzt!", "Genau.", "Stark — weiter so!", "Sauber."];
+const CONSOLE_LINES_EN = ["So close — look:", "Almost! Here is why:", "No worries, this is the bit:"];
+const CONSOLE_LINES_DE = ["Fast — schau:", "Knapp! Hier ist, warum:", "Kein Stress, das ist der Punkt:"];
 const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
 const COUNT = 15;
 
@@ -27,6 +30,7 @@ type Phase = "loading" | "blocked" | "empty" | "setup" | "practice" | "done";
 type Focus = "mix" | "weak";
 
 export default function MixedPracticePage() {
+  const { lang } = useLang();
   const [phase, setPhase] = useState<Phase>("loading");
   const [units, setUnits] = useState<Unit[]>([]);
   const [progress, setProgress] = useState<Record<string, UnitProgress>>({});
@@ -160,19 +164,18 @@ export default function MixedPracticePage() {
 
   const pct = total ? Math.round((firstPassRight / total) * 100) : 0;
 
-  if (phase === "loading") return <p className="text-sm text-cream-dim">Loading…</p>;
-  if (phase === "blocked") return <Paywall title="Unlock free practice" />;
+  if (phase === "loading") return <p className="text-sm text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>;
+  if (phase === "blocked") return <Paywall title={tr(lang, "Unlock free practice", "Freies Üben freischalten")} />;
 
   if (phase === "empty") {
     return (
       <div className="card p-8 text-center space-y-4 max-w-lg mx-auto">
         <div className="flex justify-center"><Lena mood="explain" size={170} /></div>
-        <p className="text-xl font-bold">Nothing to mix yet</p>
+        <p className="text-xl font-bold">{tr(lang, "Nothing to mix yet", "Noch nichts zu mischen")}</p>
         <p className="text-sm text-cream-dim">
-          Free practice draws on the topics you have already worked through. Do a couple of units first,
-          then come back — I&apos;ll shuffle them for you.
+          {tr(lang, "Free practice draws on the topics you have already worked through. Do a couple of units first, then come back — I'll shuffle them for you.", "Freies Üben greift auf die Themen zurück, die du schon durchgearbeitet hast. Mach zuerst ein paar Einheiten, dann komm wieder — ich mische sie dir.")}
         </p>
-        <Link href="/training" className="btn-gold inline-block px-6 py-3 font-bold">Go to the topics →</Link>
+        <Link href="/training" className="btn-gold inline-block px-6 py-3 font-bold">{tr(lang, "Go to the topics →", "Zu den Themen →")}</Link>
       </div>
     );
   }
@@ -184,17 +187,16 @@ export default function MixedPracticePage() {
         <div className="flex items-start gap-4">
           <div className="shrink-0 hidden sm:block -mt-2"><Lena mood="wave" size={140} /></div>
           <div className="pt-1">
-            <h1 className="text-2xl font-bold">Free practice 🎲</h1>
+            <h1 className="text-2xl font-bold">{tr(lang, "Free practice 🎲", "Freies Üben 🎲")}</h1>
             <p className="text-cream-dim text-sm mt-1">
-              {COUNT} questions, drawn at random across your topics. Mixing them is harder than a single
-              block — and that is exactly why it sticks.
+              {COUNT} {tr(lang, "questions, drawn at random across your topics. Mixing them is harder than a single block — and that is exactly why it sticks.", "Fragen, zufällig aus deinen Themen gezogen. Sie zu mischen ist schwerer als ein einzelner Block — und genau deshalb bleibt es hängen.")}
             </p>
           </div>
         </div>
 
         <div className="card p-6 space-y-6">
           <div>
-            <div className="text-sm font-bold mb-2">Which level?</div>
+            <div className="text-sm font-bold mb-2">{tr(lang, "Which level?", "Welches Level?")}</div>
             <div className="flex flex-wrap gap-2">
               {["all", ...availableLevels].map((lv) => (
                 <button key={lv} onClick={() => setLevel(lv)}
@@ -203,17 +205,17 @@ export default function MixedPracticePage() {
                     background: level === lv ? "var(--gold)" : "var(--bordeaux-deep)",
                     color: level === lv ? "#3b2116" : "var(--cream)",
                   }}>
-                  {lv === "all" ? "Everything" : lv}
+                  {lv === "all" ? tr(lang, "Everything", "Alles") : lv}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <div className="text-sm font-bold mb-2">What should come up?</div>
+            <div className="text-sm font-bold mb-2">{tr(lang, "What should come up?", "Was soll drankommen?")}</div>
             <div className="grid sm:grid-cols-2 gap-2">
-              {([["mix", "Colourful mix", "Every topic equally likely."],
-                 ["weak", "My weak spots first", "More from the topics you scored low on."]] as const).map(([key, title, sub]) => (
+              {([["mix", tr(lang, "Colourful mix", "Bunter Mix"), tr(lang, "Every topic equally likely.", "Jedes Thema gleich wahrscheinlich.")],
+                 ["weak", tr(lang, "My weak spots first", "Erst meine Schwachstellen"), tr(lang, "More from the topics you scored low on.", "Mehr aus den Themen, in denen du schwach warst.")]] as const).map(([key, title, sub]) => (
                 <button key={key} onClick={() => setFocus(key)}
                   className="text-left rounded-xl p-4 transition"
                   style={{
@@ -228,8 +230,8 @@ export default function MixedPracticePage() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap pt-1">
-            <button onClick={() => void start()} className="btn-gold px-6 py-3 font-bold">Start mixing →</button>
-            <Link href="/training" className="btn-outline px-6 py-3">Back to topics</Link>
+            <button onClick={() => void start()} className="btn-gold px-6 py-3 font-bold">{tr(lang, "Start mixing →", "Mischen starten →")}</button>
+            <Link href="/training" className="btn-outline px-6 py-3">{tr(lang, "Back to topics", "Zurück zu den Themen")}</Link>
           </div>
         </div>
       </div>
@@ -241,10 +243,10 @@ export default function MixedPracticePage() {
     return (
       <div className="space-y-5 max-w-2xl">
         <div className="flex items-center justify-between text-sm">
-          <Link href="/training" className="text-cream-dim hover:text-cream">← Leave</Link>
+          <Link href="/training" className="text-cream-dim hover:text-cream">{tr(lang, "← Leave", "← Verlassen")}</Link>
           <div className="flex items-center gap-3">
-            {combo >= 2 && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--bordeaux)", color: "#fff" }}>🔥 {combo} in a row</span>}
-            <span className="text-cream-dim">{round > 1 ? "Fixing · " : ""}{pos + 1} / {queue.length}</span>
+            {combo >= 2 && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--bordeaux)", color: "#fff" }}>🔥 {combo} {tr(lang, "in a row", "in Folge")}</span>}
+            <span className="text-cream-dim">{round > 1 ? tr(lang, "Fixing · ", "Ausbessern · ") : ""}{pos + 1} / {queue.length}</span>
           </div>
         </div>
         {round === 1 && (
@@ -276,7 +278,9 @@ export default function MixedPracticePage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="font-extrabold text-lg mb-2" style={{ color: ok ? "var(--green-accent)" : "var(--red-accent)" }}>
-                    {ok ? `✓ ${PRAISE[pos % PRAISE.length]}` : `✗ ${CONSOLE_LINES[pos % CONSOLE_LINES.length]}`}
+                    {ok
+                      ? `✓ ${(lang === "de" ? PRAISE_DE : PRAISE_EN)[pos % PRAISE_EN.length]}`
+                      : `✗ ${(lang === "de" ? CONSOLE_LINES_DE : CONSOLE_LINES_EN)[pos % CONSOLE_LINES_EN.length]}`}
                   </div>
                   {ex.explain && <Theory text={ex.explain} />}
                 </div>
@@ -287,12 +291,16 @@ export default function MixedPracticePage() {
 
           <div className="flex justify-between items-center gap-3">
             <span className="text-xs text-cream-dim hidden sm:block">
-              {locked ? "Press Enter to continue" : ex.kind === "choice" ? "Keys 1–4 to choose · Enter to check" : "Press Enter to check"}
+              {locked
+                ? tr(lang, "Press Enter to continue", "Enter drücken zum Weitermachen")
+                : ex.kind === "choice"
+                  ? tr(lang, "Keys 1–4 to choose · Enter to check", "Tasten 1–4 zum Wählen · Enter zum Prüfen")
+                  : tr(lang, "Press Enter to check", "Enter drücken zum Prüfen")}
             </span>
             {!locked
-              ? <button onClick={check} disabled={!given.trim()} className="btn-gold px-6 py-3 font-bold disabled:opacity-40">Check</button>
+              ? <button onClick={check} disabled={!given.trim()} className="btn-gold px-6 py-3 font-bold disabled:opacity-40">{tr(lang, "Check", "Prüfen")}</button>
               : <button onClick={next} className="btn-gold px-6 py-3 font-bold">
-                  {pos + 1 < queue.length || retry.length > 0 ? "Continue →" : "See result →"}
+                  {pos + 1 < queue.length || retry.length > 0 ? tr(lang, "Continue →", "Weiter →") : tr(lang, "See result →", "Ergebnis ansehen →")}
                 </button>}
           </div>
         </div>
@@ -307,22 +315,22 @@ export default function MixedPracticePage() {
         <div className="flex justify-center"><Lena mood={pct >= 80 ? "cheer" : "encourage"} size={200} /></div>
         <div>
           <div className="text-5xl font-extrabold" style={{ color: "var(--bordeaux)" }}>{pct}%</div>
-          <p className="text-cream-dim text-sm mt-1">{firstPassRight} of {total} right on the first try — across {level === "all" ? "all your topics" : level}</p>
+          <p className="text-cream-dim text-sm mt-1">{firstPassRight} {tr(lang, "of", "von")} {total} {tr(lang, "right on the first try — across", "beim ersten Versuch richtig — über")} {level === "all" ? tr(lang, "all your topics", "alle deine Themen") : level}</p>
         </div>
         <p className="text-sm max-w-md mx-auto">
           {pct >= 80
-            ? "Strong — you can tell the topics apart, not just recite them one block at a time."
-            : "That is the point of mixing: it shows which topics still blur together. Worth a second round."}
+            ? tr(lang, "Strong — you can tell the topics apart, not just recite them one block at a time.", "Stark — du kannst die Themen auseinanderhalten, nicht nur Block für Block aufsagen.")
+            : tr(lang, "That is the point of mixing: it shows which topics still blur together. Worth a second round.", "Genau darum geht es beim Mischen: Es zeigt, welche Themen noch ineinander verschwimmen. Eine zweite Runde lohnt sich.")}
         </p>
         <div className="flex items-center justify-center gap-2 flex-wrap">
           {firstPassRight > 0 && <div className="text-sm px-4 py-2 rounded-full" style={{ background: "var(--bordeaux-deep)" }}><b className="text-gold-bright">+{firstPassRight} XP</b></div>}
-          {bestCombo >= 2 && <div className="text-sm px-4 py-2 rounded-full" style={{ background: "var(--bordeaux-deep)" }}>🔥 best run: <b className="text-gold-bright">{bestCombo}</b></div>}
+          {bestCombo >= 2 && <div className="text-sm px-4 py-2 rounded-full" style={{ background: "var(--bordeaux-deep)" }}>🔥 {tr(lang, "best run:", "beste Serie:")} <b className="text-gold-bright">{bestCombo}</b></div>}
         </div>
       </div>
 
       {missed.length > 0 && (
         <div className="card p-5">
-          <div className="text-sm font-bold mb-3">Topics that tripped you up — tap to train the whole block:</div>
+          <div className="text-sm font-bold mb-3">{tr(lang, "Topics that tripped you up — tap to train the whole block:", "Themen, bei denen du gestolpert bist — tipp drauf, um den ganzen Block zu üben:")}</div>
           <div className="flex flex-wrap gap-2">
             {Array.from(new Map(missed.map((m) => [m.unitSlug, m])).values()).map((m) => (
               <Link key={m.unitSlug} href={`/training/${m.unitSlug}`}
@@ -336,9 +344,9 @@ export default function MixedPracticePage() {
       )}
 
       <div className="flex items-center gap-3 flex-wrap">
-        <button onClick={() => void start()} className="btn-gold px-6 py-3 font-bold">Shuffle again</button>
-        <button onClick={() => setPhase("setup")} className="btn-outline px-6 py-3">Change level or focus</button>
-        <Link href="/training" className="btn-outline px-6 py-3">Back to topics</Link>
+        <button onClick={() => void start()} className="btn-gold px-6 py-3 font-bold">{tr(lang, "Shuffle again", "Nochmal mischen")}</button>
+        <button onClick={() => setPhase("setup")} className="btn-outline px-6 py-3">{tr(lang, "Change level or focus", "Level oder Fokus ändern")}</button>
+        <Link href="/training" className="btn-outline px-6 py-3">{tr(lang, "Back to topics", "Zurück zu den Themen")}</Link>
       </div>
     </div>
   );

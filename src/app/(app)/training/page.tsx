@@ -7,10 +7,12 @@ import { getAccess } from "@/lib/access";
 import Paywall from "@/components/Paywall";
 import Lena from "@/components/training/Lena";
 import { CHECK_QUESTIONS } from "@/lib/grammarCheck";
+import { useLang, tr } from "@/lib/i18n";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
 
 export default function TrainingPage() {
+  const { lang } = useLang();
   const [units, setUnits] = useState<Unit[]>([]);
   const [progress, setProgress] = useState<Record<string, UnitProgress>>({});
   const [loading, setLoading] = useState(true);
@@ -28,7 +30,7 @@ export default function TrainingPage() {
     return () => { cancelled = true; };
   }, []);
 
-  if (blocked) return <Paywall title="Unlock the training course" />;
+  if (blocked) return <Paywall title={tr(lang, "Unlock the training course", "Den Trainingskurs freischalten")} />;
 
   const mastered = units.filter((u) => (progress[u.id]?.mastery ?? 0) >= 80).length;
 
@@ -40,15 +42,14 @@ export default function TrainingPage() {
           <div>
             <h1 className="text-2xl font-bold">Training 🎓</h1>
             <p className="text-cream-dim text-sm mt-1">
-              Hi, I&apos;m <b className="text-cream">Lena</b> — I&apos;m learning along with you. Read the rule,
-              practise it, and whenever you slip I&apos;ll tell you exactly why.
+              {tr(lang, "Hi, I'm ", "Hi, ich bin ")}<b className="text-cream">Lena</b>{tr(lang, " — I'm learning along with you. Read the rule, practise it, and whenever you slip I'll tell you exactly why.", " — ich lerne mit dir mit. Lies die Regel, üb sie, und wo du stolperst, sag ich dir genau, warum.")}
             </p>
           </div>
         </div>
         {units.length > 0 && (
           <div className="card px-4 py-2.5">
             <div className="text-2xl font-bold text-gold-bright leading-none">{mastered}/{units.length}</div>
-            <div className="text-[11px] text-cream-dim mt-0.5">units mastered</div>
+            <div className="text-[11px] text-cream-dim mt-0.5">{tr(lang, "units mastered", "Einheiten gemeistert")}</div>
           </div>
         )}
       </div>
@@ -61,10 +62,9 @@ export default function TrainingPage() {
             style={{ borderLeft: "5px solid var(--gold)" }}>
             <div className="text-3xl shrink-0">🧭</div>
             <div className="min-w-0 flex-1">
-              <div className="font-bold">Not sure where to start?</div>
+              <div className="font-bold">{tr(lang, "Not sure where to start?", "Nicht sicher, wo du anfangen sollst?")}</div>
               <p className="text-sm text-cream-dim mt-0.5">
-                The grammar check — {CHECK_QUESTIONS.length} questions, about {Math.round(CHECK_QUESTIONS.length / 4.5)} min. It finds
-                the topics that are not sitting yet and sends you to the right unit.
+                {tr(lang, "The grammar check — ", "Der Grammatik-Check — ")}{CHECK_QUESTIONS.length}{tr(lang, " questions, about ", " Fragen, etwa ")}{Math.round(CHECK_QUESTIONS.length / 4.5)}{tr(lang, " min. It finds the topics that are not sitting yet and sends you to the right unit.", " Min. Er findet die Themen, die noch nicht sitzen, und schickt dich zur richtigen Einheit.")}
               </p>
             </div>
           </Link>
@@ -72,10 +72,9 @@ export default function TrainingPage() {
             style={{ borderLeft: "5px solid var(--bordeaux)" }}>
             <div className="text-3xl shrink-0">🎲</div>
             <div className="min-w-0 flex-1">
-              <div className="font-bold">Already know the basics?</div>
+              <div className="font-bold">{tr(lang, "Already know the basics?", "Kennst du die Grundlagen schon?")}</div>
               <p className="text-sm text-cream-dim mt-0.5">
-                Free practice mixes questions across your topics — harder than one block at a time,
-                and that is exactly why it sticks. Filter by level or weak spots.
+                {tr(lang, "Free practice mixes questions across your topics — harder than one block at a time, and that is exactly why it sticks. Filter by level or weak spots.", "Freies Üben mischt Fragen aus deinen Themen — schwerer als ein Block nach dem anderen, und genau deshalb bleibt es hängen. Filtere nach Level oder Schwachstellen.")}
               </p>
             </div>
           </Link>
@@ -86,7 +85,7 @@ export default function TrainingPage() {
       {!loading && units.length > 0 && (
         <div>
           <div className="text-xs font-extrabold uppercase tracking-[0.16em] mb-2" style={{ color: "var(--bordeaux)" }}>
-            Am I ready to level up?
+            {tr(lang, "Am I ready to level up?", "Bin ich bereit fürs nächste Level?")}
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             {([["a2", "A2"], ["b1", "B1"], ["b2", "B2"]] as const).map(([slug, lvl]) => (
@@ -95,8 +94,8 @@ export default function TrainingPage() {
                 <span className="grid place-items-center rounded-lg px-2.5 py-1 text-sm font-extrabold"
                   style={{ background: "linear-gradient(160deg, var(--gold-bright), var(--gold))", color: "#3b2116" }}>{lvl}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-sm">Am I ready for {lvl}?</div>
-                  <p className="text-[11px] text-cream-dim">A quick check of the topics you need first.</p>
+                  <div className="font-semibold text-sm">{tr(lang, `Am I ready for ${lvl}?`, `Bin ich bereit für ${lvl}?`)}</div>
+                  <p className="text-[11px] text-cream-dim">{tr(lang, "A quick check of the topics you need first.", "Ein kurzer Check der Themen, die du vorher brauchst.")}</p>
                 </div>
                 <span className="text-gold-bright shrink-0">→</span>
               </Link>
@@ -105,9 +104,9 @@ export default function TrainingPage() {
         </div>
       )}
 
-      {loading && <p className="text-sm text-cream-dim">Loading…</p>}
+      {loading && <p className="text-sm text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>}
       {!loading && units.length === 0 && (
-        <div className="card p-6 text-cream-dim">No units yet — they are on the way.</div>
+        <div className="card p-6 text-cream-dim">{tr(lang, "No units yet — they are on the way.", "Noch keine Einheiten — sie sind unterwegs.")}</div>
       )}
 
       {LEVELS.map((lv) => {
@@ -117,7 +116,7 @@ export default function TrainingPage() {
           <section key={lv}>
             <div className="flex items-center gap-3 mb-3">
               <span className="rounded-lg px-2.5 py-1 text-sm font-extrabold" style={{ background: "linear-gradient(160deg, var(--gold-bright), var(--gold))", color: "#3b2116" }}>{lv}</span>
-              <span className="text-xs text-cream-dim">{items.length} {items.length === 1 ? "unit" : "units"}</span>
+              <span className="text-xs text-cream-dim">{items.length} {items.length === 1 ? tr(lang, "unit", "Einheit") : tr(lang, "units", "Einheiten")}</span>
               <div className="flex-1 h-px" style={{ background: "linear-gradient(90deg, color-mix(in srgb, var(--gold) 40%, transparent), transparent)" }} />
             </div>
 
@@ -135,7 +134,7 @@ export default function TrainingPage() {
                     {u.subtitle && <p className="text-xs text-cream-dim line-clamp-2">{u.subtitle}</p>}
                     <div className="mt-auto pt-2">
                       <div className="flex items-center justify-between text-[11px] text-cream-dim mb-1">
-                        <span>{m === 0 ? "Not started" : done ? "Mastered" : "In progress"}</span>
+                        <span>{m === 0 ? tr(lang, "Not started", "Nicht begonnen") : done ? tr(lang, "Mastered", "Gemeistert") : tr(lang, "In progress", "In Arbeit")}</span>
                         <span className="text-gold-bright font-semibold">{m}%</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-bordeaux-deep/60">
@@ -153,7 +152,7 @@ export default function TrainingPage() {
                     <Link href={`/training/${u.slug}/drill`}
                       className="mt-1 pt-2.5 flex items-center gap-1.5 text-xs font-bold transition hover:opacity-80"
                       style={{ borderTop: "1px solid color-mix(in srgb, var(--gold) 22%, transparent)", color: "var(--bordeaux)" }}>
-                      🔥 Intensive drill <span className="text-gold-bright">→</span>
+                      🔥 {tr(lang, "Intensive drill", "Intensiv-Drill")} <span className="text-gold-bright">→</span>
                     </Link>
                   </div>
                 );

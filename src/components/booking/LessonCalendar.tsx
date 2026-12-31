@@ -2,13 +2,16 @@
 
 import { useMemo, useState } from "react";
 import type { Booking } from "@/lib/schedule";
+import { useLang, tr } from "@/lib/i18n";
 
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const localKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: tz }); // YYYY-MM-DD
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZone: tz });
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 export default function LessonCalendar({ bookings }: { bookings: Booking[] }) {
+  const { lang } = useLang();
   const active = useMemo(() => bookings.filter((b) => b.status === "booked"), [bookings]);
 
   // Karte je Tag → Buchungen.
@@ -41,13 +44,13 @@ export default function LessonCalendar({ bookings }: { bookings: Booking[] }) {
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between mb-3">
-        <button onClick={prev} className="btn-outline w-9 h-9 grid place-items-center" aria-label="Previous month">‹</button>
+        <button onClick={prev} className="btn-outline w-9 h-9 grid place-items-center" aria-label={tr(lang, "Previous month", "Vorheriger Monat")}>‹</button>
         <div className="font-semibold">{monthLabel}</div>
-        <button onClick={next} className="btn-outline w-9 h-9 grid place-items-center" aria-label="Next month">›</button>
+        <button onClick={next} className="btn-outline w-9 h-9 grid place-items-center" aria-label={tr(lang, "Next month", "Nächster Monat")}>›</button>
       </div>
 
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-cream-dim mb-1">
-        {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
+        {WEEKDAYS.map((d, i) => <div key={d}>{lang === "de" ? WEEKDAYS_DE[i] : d}</div>)}
       </div>
 
       <div className="grid grid-cols-7 gap-1">
@@ -76,7 +79,7 @@ export default function LessonCalendar({ bookings }: { bookings: Booking[] }) {
           );
         })}
       </div>
-      <div className="text-xs text-cream-dim mt-2">Times in {tz}</div>
+      <div className="text-xs text-cream-dim mt-2">{tr(lang, `Times in ${tz}`, `Zeiten in ${tz}`)}</div>
     </div>
   );
 }

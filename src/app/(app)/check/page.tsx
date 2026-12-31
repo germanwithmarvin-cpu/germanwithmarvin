@@ -6,6 +6,7 @@ import { summarise, saveCheckResults, getMyLastCheck, questionsFor, READINESS, t
 import { getAccess } from "@/lib/access";
 import Paywall from "@/components/Paywall";
 import Lena from "@/components/training/Lena";
+import { useLang, tr } from "@/lib/i18n";
 
 // Der Grammatik-Check. Bewusst OHNE Rueckmeldung waehrend des Tests: hier wird
 // nicht geuebt, hier wird gemessen. Wer nach jeder Frage die Loesung sieht,
@@ -14,6 +15,7 @@ import Lena from "@/components/training/Lena";
 type Phase = "loading" | "blocked" | "intro" | "running" | "done";
 
 export default function CheckPage() {
+  const { lang } = useLang();
   const [phase, setPhase] = useState<Phase>("loading");
   const [pos, setPos] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
@@ -88,8 +90,8 @@ export default function CheckPage() {
   const weak = useMemo(() => results.filter((r) => r.correct < r.total), [results]);
   const solid = useMemo(() => results.filter((r) => r.correct === r.total), [results]);
 
-  if (phase === "loading") return <p className="text-sm text-cream-dim">Loading…</p>;
-  if (phase === "blocked") return <Paywall title="Unlock the grammar check" />;
+  if (phase === "loading") return <p className="text-sm text-cream-dim">{tr(lang, "Loading…", "Lädt…")}</p>;
+  if (phase === "blocked") return <Paywall title={tr(lang, "Unlock the grammar check", "Grammatik-Check freischalten")} />;
 
   // ── Startseite ──────────────────────────────────────────────────────────
   if (phase === "intro") {
@@ -98,9 +100,9 @@ export default function CheckPage() {
         <div className="flex items-start gap-4">
           <div className="shrink-0 hidden sm:block -mt-2"><Lena mood="explain" size={140} /></div>
           <div className="pt-1">
-            <h1 className="text-2xl font-bold">{ready ? ready.title : "Where do you stand?"}</h1>
+            <h1 className="text-2xl font-bold">{ready ? ready.title : tr(lang, "Where do you stand?", "Wo stehst du?")}</h1>
             <p className="text-cream-dim text-sm mt-1">
-              {ready ? `Checks the ${ready.tests} grammar you need first. ` : ""}{total} questions, about {Math.round(total / 4.5)} minutes. No preparation needed.
+              {ready ? tr(lang, `Checks the ${ready.tests} grammar you need first. `, `Prüft zuerst die ${ready.tests}-Grammatik, die du brauchst. `) : ""}{tr(lang, `${total} questions, about ${Math.round(total / 4.5)} minutes. No preparation needed.`, `${total} Fragen, etwa ${Math.round(total / 4.5)} Minuten. Keine Vorbereitung nötig.`)}
             </p>
           </div>
         </div>
@@ -108,26 +110,26 @@ export default function CheckPage() {
         <div className="card p-6 space-y-4">
           <p className="text-[17px] leading-8">
             {ready
-              ? <>This does not give you a grade. It checks the <b>{ready.tests} topics</b> you need before {target?.toUpperCase()} — and sends you straight to the training unit for anything that is not sitting yet.</>
-              : <>This check does not give you a grade. It finds the <b>topics</b> that are not sitting yet — and sends you straight to the training unit for each one.</>}
+              ? <>{tr(lang, "This does not give you a grade. It checks the ", "Das gibt dir keine Note. Es prüft die ")}<b>{ready.tests} {tr(lang, "topics", "Themen")}</b>{tr(lang, ` you need before ${target?.toUpperCase()} — and sends you straight to the training unit for anything that is not sitting yet.`, ` die du vor ${target?.toUpperCase()} brauchst — und schickt dich direkt zur Trainingseinheit für alles, was noch nicht sitzt.`)}</>
+              : <>{tr(lang, "This check does not give you a grade. It finds the ", "Dieser Check gibt dir keine Note. Er findet die ")}<b>{tr(lang, "topics", "Themen")}</b>{tr(lang, " that are not sitting yet — and sends you straight to the training unit for each one.", ", die noch nicht sitzen — und schickt dich für jedes direkt zur Trainingseinheit.")}</>}
           </p>
           <ul className="text-sm text-cream-dim space-y-2">
-            <li>· Three questions per topic, so one slip does not count as a weakness.</li>
-            <li>· No feedback while you answer — that would change how you answer the next one.</li>
-            <li>· Do not look anything up. A wrong answer here is worth more than a right one.</li>
+            <li>{tr(lang, "· Three questions per topic, so one slip does not count as a weakness.", "· Drei Fragen pro Thema, damit ein Ausrutscher nicht als Schwäche zählt.")}</li>
+            <li>{tr(lang, "· No feedback while you answer — that would change how you answer the next one.", "· Keine Rückmeldung während du antwortest — sonst beantwortest du die nächste anders.")}</li>
+            <li>{tr(lang, "· Do not look anything up. A wrong answer here is worth more than a right one.", "· Schlag nichts nach. Eine falsche Antwort ist hier mehr wert als eine richtige.")}</li>
           </ul>
           <div className="flex items-center gap-3 flex-wrap pt-1">
             <button onClick={() => { setPos(0); setAnswers(activeQuestions.map(() => null)); setPhase("running"); }}
               className="btn-gold px-6 py-3 font-bold">
-              Start the check →
+              {tr(lang, "Start the check →", "Check starten →")}
             </button>
-            <Link href="/training" className="btn-outline px-6 py-3">Back to training</Link>
+            <Link href="/training" className="btn-outline px-6 py-3">{tr(lang, "Back to training", "Zurück zum Training")}</Link>
           </div>
         </div>
 
         {previous.length > 0 && (
           <div className="card p-5">
-            <div className="text-sm font-bold mb-3">Your last check</div>
+            <div className="text-sm font-bold mb-3">{tr(lang, "Your last check", "Dein letzter Check")}</div>
             <div className="space-y-2">
               {previous.slice(0, 5).map((r) => (
                 <Link key={r.unit} href={`/training/${r.unit}`}
@@ -153,7 +155,7 @@ export default function CheckPage() {
     return (
       <div className="space-y-5 max-w-2xl">
         <div className="flex items-center justify-between text-sm">
-          <Link href="/training" className="text-cream-dim hover:text-cream">← Leave</Link>
+          <Link href="/training" className="text-cream-dim hover:text-cream">{tr(lang, "← Leave", "← Verlassen")}</Link>
           <span className="text-cream-dim">{pos + 1} / {total}</span>
         </div>
         <div className="h-1.5 rounded-full bg-bordeaux-deep/60 overflow-hidden">
@@ -182,7 +184,7 @@ export default function CheckPage() {
               );
             })}
           </div>
-          <p className="text-xs text-cream-dim">Keys 1–4 to choose · no feedback until the end</p>
+          <p className="text-xs text-cream-dim">{tr(lang, "Keys 1–4 to choose · no feedback until the end", "Tasten 1–4 zum Auswählen · keine Rückmeldung bis zum Schluss")}</p>
         </div>
       </div>
     );
@@ -197,22 +199,24 @@ export default function CheckPage() {
         </div>
         <h1 className="text-2xl font-bold">
           {weak.length === 0
-            ? (ready ? `You're ready for ${target?.toUpperCase()} 🎯` : "Everything sits 🎯")
-            : `${weak.length} ${weak.length === 1 ? "topic needs" : "topics need"} work`}
+            ? (ready ? tr(lang, `You're ready for ${target?.toUpperCase()} 🎯`, `Du bist bereit für ${target?.toUpperCase()} 🎯`) : tr(lang, "Everything sits 🎯", "Alles sitzt 🎯"))
+            : (weak.length === 1
+                ? tr(lang, `${weak.length} topic needs work`, `${weak.length} Thema braucht Übung`)
+                : tr(lang, `${weak.length} topics need work`, `${weak.length} Themen brauchen Übung`))}
         </h1>
         <p className="text-sm text-cream-dim max-w-md mx-auto">
           {weak.length === 0
             ? (ready
-                ? `Every ${ready.tests} topic came back clean — you have the basis for ${target?.toUpperCase()}. Go for it.`
-                : "Every topic in the check came back clean. Pick any unit you like — or push into the next level.")
+                ? tr(lang, `Every ${ready.tests} topic came back clean — you have the basis for ${target?.toUpperCase()}. Go for it.`, `Jedes ${ready.tests}-Thema kam sauber zurück — du hast die Basis für ${target?.toUpperCase()}. Los geht's.`)
+                : tr(lang, "Every topic in the check came back clean. Pick any unit you like — or push into the next level.", "Jedes Thema im Check kam sauber zurück. Nimm dir eine beliebige Einheit — oder geh ins nächste Level."))
             : (ready
-                ? `Firm up these ${ready.tests} topics first — then ${target?.toUpperCase()} will be much easier.`
-                : "Start at the top. That is where the most is missing, and the units below build on it.")}
+                ? tr(lang, `Firm up these ${ready.tests} topics first — then ${target?.toUpperCase()} will be much easier.`, `Festige zuerst diese ${ready.tests}-Themen — dann wird ${target?.toUpperCase()} viel leichter.`)
+                : tr(lang, "Start at the top. That is where the most is missing, and the units below build on it.", "Fang oben an. Dort fehlt am meisten, und die Einheiten darunter bauen darauf auf."))}
         </p>
-        {saving && <p className="text-xs text-cream-dim">Saving your result…</p>}
+        {saving && <p className="text-xs text-cream-dim">{tr(lang, "Saving your result…", "Dein Ergebnis wird gespeichert…")}</p>}
         {saveError && (
           <p className="text-xs" style={{ color: "var(--red-accent)" }}>
-            Your result could not be saved ({saveError}) — the list below is still correct.
+            {tr(lang, `Your result could not be saved (${saveError}) — the list below is still correct.`, `Dein Ergebnis konnte nicht gespeichert werden (${saveError}) — die Liste unten stimmt trotzdem.`)}
           </p>
         )}
       </div>
@@ -220,7 +224,7 @@ export default function CheckPage() {
       {weak.length > 0 && (
         <div className="space-y-3">
           <div className="text-xs font-extrabold uppercase tracking-[0.16em]" style={{ color: "var(--bordeaux)" }}>
-            Train these
+            {tr(lang, "Train these", "Diese trainieren")}
           </div>
           {weak.map((r) => (
             <Link key={r.unit} href={`/training/${r.unit}`}
@@ -235,7 +239,9 @@ export default function CheckPage() {
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">{r.topic}</div>
                 <p className="text-xs text-cream-dim mt-0.5">
-                  {r.correct === 0 ? "Nothing sat here — this is the place to start." : "Almost there — one round should fix it."}
+                  {r.correct === 0
+                    ? tr(lang, "Nothing sat here — this is the place to start.", "Hier saß nichts — genau hier fängst du an.")
+                    : tr(lang, "Almost there — one round should fix it.", "Fast geschafft — eine Runde sollte reichen.")}
                 </p>
               </div>
               <span className="text-gold-bright shrink-0">→</span>
@@ -246,7 +252,7 @@ export default function CheckPage() {
 
       {solid.length > 0 && (
         <div className="card p-5">
-          <div className="text-sm font-bold mb-2">These sit ✓</div>
+          <div className="text-sm font-bold mb-2">{tr(lang, "These sit ✓", "Das sitzt ✓")}</div>
           <p className="text-sm text-cream-dim">{solid.map((r) => r.topic).join(" · ")}</p>
         </div>
       )}
@@ -254,16 +260,16 @@ export default function CheckPage() {
       <div className="card p-5 flex items-center gap-4">
         <div className="text-2xl shrink-0">📚</div>
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-sm">Want your vocabulary level too?</div>
-          <p className="text-xs text-cream-dim mt-0.5">A separate 40-word test that estimates your level from A1 to B2.</p>
+          <div className="font-semibold text-sm">{tr(lang, "Want your vocabulary level too?", "Willst du auch dein Vokabel-Level wissen?")}</div>
+          <p className="text-xs text-cream-dim mt-0.5">{tr(lang, "A separate 40-word test that estimates your level from A1 to B2.", "Ein separater 40-Wörter-Test, der dein Level von A1 bis B2 schätzt.")}</p>
         </div>
-        <Link href="/exam" className="btn-outline px-4 py-2 text-sm shrink-0">Take it →</Link>
+        <Link href="/exam" className="btn-outline px-4 py-2 text-sm shrink-0">{tr(lang, "Take it →", "Loslegen →")}</Link>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        <Link href="/training" className="btn-gold px-6 py-3 font-bold">Go to training</Link>
+        <Link href="/training" className="btn-gold px-6 py-3 font-bold">{tr(lang, "Go to training", "Zum Training")}</Link>
         <button onClick={() => { setPos(0); setAnswers(activeQuestions.map(() => null)); setPhase("intro"); }}
-          className="btn-outline px-6 py-3">Run the check again</button>
+          className="btn-outline px-6 py-3">{tr(lang, "Run the check again", "Check nochmal machen")}</button>
       </div>
     </div>
   );

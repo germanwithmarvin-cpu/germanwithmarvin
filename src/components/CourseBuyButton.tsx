@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { trackCheckoutClick } from "@/lib/track";
 import { getAttribution } from "@/lib/attribution";
+import { useLang, tr } from "@/lib/i18n";
 
 // Kauf-Button für den B1-Gruppenkurs. Feuert InitiateCheckout, hängt die
 // First-Touch-Attribution an (landet in den Stripe-Metadaten) und startet den
 // Checkout. Nicht eingeloggt → erst kostenloses Konto (/register).
 export default function CourseBuyButton({ label, className }: { label: string; className?: string }) {
   const router = useRouter();
+  const { lang } = useLang();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -25,10 +27,10 @@ export default function CourseBuyButton({ label, className }: { label: string; c
       });
       if (res.status === 401) { router.push("/register?src=b1-course"); return; }
       const j = await res.json().catch(() => ({}));
-      if (!res.ok || !j.url) { setErr(j.error ?? "Something went wrong. Please try again."); setBusy(false); return; }
+      if (!res.ok || !j.url) { setErr(j.error ?? tr(lang, "Something went wrong. Please try again.", "Etwas ist schiefgelaufen. Bitte versuch es erneut.")); setBusy(false); return; }
       window.location.href = j.url as string;
     } catch {
-      setErr("Network error. Please try again."); setBusy(false);
+      setErr(tr(lang, "Network error. Please try again.", "Netzwerkfehler. Bitte versuch es erneut.")); setBusy(false);
     }
   }
 

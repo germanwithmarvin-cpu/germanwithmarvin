@@ -4,6 +4,7 @@
 import type { Card } from "@/lib/types";
 import { caseFromTags } from "@/lib/grammar";
 import PlayButton from "@/components/PlayButton";
+import { useLang, tr } from "@/lib/i18n";
 
 export type Direction = "de-en" | "en-de";
 
@@ -40,6 +41,7 @@ export default function Flashcard({
   // Optionaler Inhalt unter der Frage (z. B. Eingabefeld/Antwortoptionen).
   children?: React.ReactNode;
 }) {
+  const { lang } = useLang();
   const german = card.front;
   const english = card.back;
   const promptIsGerman = direction === "de-en";
@@ -59,12 +61,12 @@ export default function Flashcard({
           <div className="text-2xl font-semibold flex items-center justify-center gap-2 flex-wrap">
             <span>{promptText}</span>
             {promptIsGerman && <CaseBadge tags={card.tags} />}
-            {promptIsGerman && <PlayButton url={card.audioUrl} label="Play word" />}
+            {promptIsGerman && <PlayButton url={card.audioUrl} label={tr(lang, "Play word", "Wort abspielen")} />}
           </div>
 
           {children}
 
-          {!children && <div className="text-xs text-cream-dim mt-2">Tap or press Space to flip</div>}
+          {!children && <div className="text-xs text-cream-dim mt-2">{tr(lang, "Tap or press Space to flip", "Tippen oder Leertaste zum Umdrehen")}</div>}
         </div>
 
         {/* ---------- Rückseite: Antwort mit Kontext ---------- */}
@@ -77,15 +79,15 @@ export default function Flashcard({
           <div className="text-3xl text-gold-bright font-bold flex items-center justify-center gap-2 flex-wrap">
             <span>{answerText}</span>
             {!promptIsGerman && <CaseBadge tags={card.tags} />}
-            {!promptIsGerman && <PlayButton url={card.audioUrl} label="Play word" />}
+            {!promptIsGerman && <PlayButton url={card.audioUrl} label={tr(lang, "Play word", "Wort abspielen")} />}
           </div>
           {card.notes && <p className="text-sm text-cream-dim whitespace-pre-wrap">{card.notes}</p>}
           {card.example && (
             <div className="mt-1 w-full rounded-lg bg-bordeaux-deep/50 border border-gold/20 px-4 py-3 text-left">
-              <div className="text-[11px] uppercase tracking-wide text-gold-bright/80 mb-1">Example</div>
+              <div className="text-[11px] uppercase tracking-wide text-gold-bright/80 mb-1">{tr(lang, "Example", "Beispiel")}</div>
               <div className="flex items-start gap-2">
                 <p className="text-base flex-1">{card.example}</p>
-                <PlayButton url={card.exampleAudioUrl} label="Play sentence" />
+                <PlayButton url={card.exampleAudioUrl} label={tr(lang, "Play sentence", "Satz abspielen")} />
               </div>
               {card.exampleEn && <p className="text-sm text-cream-dim mt-0.5">{card.exampleEn}</p>}
             </div>

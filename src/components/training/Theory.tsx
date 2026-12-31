@@ -1,6 +1,7 @@
 "use client";
 
 import SentenceSlots from "./SentenceSlots";
+import { useLang, tr } from "@/lib/i18n";
 
 // Darstellung der Erklärung am Anfang einer Einheit.
 //
@@ -129,6 +130,7 @@ function Examples({ items, compact }: { items: Example[]; compact: boolean }) {
 }
 
 export default function Theory({ text, compact = false }: { text: string; compact?: boolean }) {
+  const { lang } = useLang();
   const blocks = parse(text);
 
   return (
@@ -157,7 +159,7 @@ export default function Theory({ text, compact = false }: { text: string; compac
                   borderLeft: `5px solid ${warn ? "var(--red-accent)" : "var(--gold)"}`,
                 }}>
                 <div className={compact ? "text-[15px] leading-7 space-y-1" : "text-[17px] leading-8 space-y-1.5"}>
-                  {warn && <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] mb-1" style={{ color: "var(--red-accent)" }}>Watch out</div>}
+                  {warn && <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] mb-1" style={{ color: "var(--red-accent)" }}>{tr(lang, "Watch out", "Achtung")}</div>}
                   {b.lines.map((l, k) => <div key={k}><Inline text={l} /></div>)}
                 </div>
                 <Examples items={b.examples} compact={compact} />
