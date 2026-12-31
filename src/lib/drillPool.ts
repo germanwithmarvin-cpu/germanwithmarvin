@@ -68,6 +68,9 @@ function triggerTopUp(unitSlug: string): Promise<unknown> {
 export async function getAiDrillRound(unitSlug: string, count: number): Promise<Exercise[]> {
   const set = getDrillForUnit(unitSlug);
   const staticFallback = () => (set ? generateDrill(set, count) : []);
+  // KI nur für ausdrücklich freigegebene Einheiten; sonst geprüfte statische
+  // Aufgaben (kein Pool-Read, keine Generierung).
+  if (!DRILL_AI.enabledUnits.includes(unitSlug)) return staticFallback();
   try {
     let rows = await readPool(unitSlug);
 

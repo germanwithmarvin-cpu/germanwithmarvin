@@ -70,6 +70,12 @@ export const EXAM_AI = {
 // Pool füllt sich automatisch nach, wenn er dünn wird – gedeckelt wie beim
 // Prüfungstrainer (Tageslimit/Nutzer + globale Monats-Notbremse).
 export const DRILL_AI = {
+  // Welche Einheiten KI-generierte Aufgaben bekommen. LEER = KI AUS → überall
+  // der geprüfte statische Generator. Eine Einheit NUR eintragen, wenn ihre
+  // generierten Aufgaben als korrekt verifiziert sind. Wortstellungs-/Grammatik-
+  // Einheiten sind riskant (die Lücke-Antwort-Zuordnung kann kippen) und bleiben
+  // vorerst draußen.
+  enabledUnits: [] as string[],
   model: "claude-haiku-5-5",      // gleiches günstiges Modell wie die Korrektur
   maxOutputTokens: 2000,          // Puffer für ~12 Gap-Aufgaben als JSON
   genCount: 12,                   // neue Aufgaben pro Generierung
