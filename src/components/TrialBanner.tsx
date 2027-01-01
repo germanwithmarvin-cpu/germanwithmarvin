@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { getAccess, isCodeRedeemer } from "@/lib/access";
 import { checkoutUrl, discountCheckoutUrl, priceLabel, discountPriceLabel, hasDiscountLink } from "@/lib/config";
-import { appendRef } from "@/lib/referral";
 import { createClient } from "@/lib/supabase/client";
 import { useLang, tr } from "@/lib/i18n";
 
@@ -26,7 +25,7 @@ export default function TrialBanner() {
       const { data: { user } } = await createClient().auth.getUser();
       const redeemer = hasDiscountLink() && (await isCodeRedeemer());
       setPrice(redeemer ? discountPriceLabel() : priceLabel());
-      setHref(appendRef(redeemer ? discountCheckoutUrl(user?.email ?? undefined) : checkoutUrl(user?.email ?? undefined)));
+      setHref(redeemer ? discountCheckoutUrl(user?.email ?? undefined) : checkoutUrl(user?.email ?? undefined));
     })();
   }, []);
 

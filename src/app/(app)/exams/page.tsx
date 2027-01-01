@@ -85,7 +85,7 @@ export default function ExamsPage() {
       })}
 
       <div className="card p-4 text-sm" style={{ borderLeft: "4px solid var(--bordeaux)" }}>
-        <b className="text-cream">{tr(lang, "Speaking (Sprechen)?", "Sprechen?")}</b> {tr(lang, "That part is best with a real person. Practise it live in a ", "Dieser Teil klappt am besten mit einer echten Person. Übe ihn live in einer ")}<Link href="/booking" className="text-gold-bright underline underline-offset-2">{tr(lang, "1-on-1 lesson", "1:1-Stunde")}</Link> {tr(lang, "with Marvin.", "mit Marvin.")}
+        <b className="text-cream">{tr(lang, "Speaking (Sprechen)?", "Sprechen?")}</b> {tr(lang, "That part is best with a real person. Practise it live in a ", "Dieser Teil klappt am besten mit einer echten Person. Übe ihn live in einer ")}<Link href="/booking" className="text-gold-bright underline underline-offset-2">{tr(lang, "1-on-1 lesson", "1:1-Stunde")}</Link> {tr(lang, "with Marvin or Ha.", "mit Marvin oder Ha.")}
       </div>
     </div>
   );

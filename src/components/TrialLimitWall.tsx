@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { checkoutUrl, priceLabel, TAX_NOTE, SITE } from "@/lib/config";
-import { appendRef } from "@/lib/referral";
 import { createClient } from "@/lib/supabase/client";
 import { DAILY_LIMITS, type LimitKind } from "@/lib/trialLimits";
 import { useLang, tr } from "@/lib/i18n";
@@ -27,7 +26,7 @@ export default function TrialLimitWall({ kind, trialExpiresAt }: { kind: LimitKi
   const daysLeft = trialExpiresAt
     ? Math.max(0, Math.ceil((new Date(trialExpiresAt).getTime() - Date.now()) / 86_400_000))
     : null;
-  const href = appendRef(checkoutUrl(email));
+  const href = checkoutUrl(email);
   const c = COPY[kind];
 
   return (

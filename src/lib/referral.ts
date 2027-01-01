@@ -37,8 +37,8 @@ function ensureVisitorId(): string {
 export function getRefCode(): string | null {
   // Last-Click: ein frischer ?ref-Parameter in der aktuellen URL gewinnt (der
   // Besucher kam gerade über diesen Influencer-Link). Sonst der gemerkte Cookie.
-  // Der URL-Vorrang macht die Attribution zudem unabhängig von der
-  // Effekt-Reihenfolge zwischen RefTracker (setzt Cookie) und RefLink (liest).
+  // Der URL-Vorrang macht die Attribution unabhängig davon, ob RefTracker den
+  // Cookie schon gesetzt hat, wenn attribution.ts den Code liest.
   if (typeof window !== "undefined") {
     const u = new URLSearchParams(window.location.search).get("ref");
     if (u && CODE_RE.test(u)) return u;
@@ -47,19 +47,11 @@ export function getRefCode(): string | null {
   return c && CODE_RE.test(c) ? c : null;
 }
 
-// Hängt den gespeicherten Empfehlungscode als client_reference_id an einen
-// Stripe-Zahlungslink an (macht nichts, wenn kein Code vorliegt).
-export function appendRef(url: string): string {
-  const code = getRefCode();
-  if (!code) return url;
-  try {
-    const u = new URL(url);
-    if (!u.searchParams.get("client_reference_id")) u.searchParams.set("client_reference_id", code);
-    return u.toString();
-  } catch {
-    return url;
-  }
-}
+// Hinweis: Den Code an den Checkout anzuhängen passiert seit PR #17 serverseitig
+// (der Webhook liest den gs_ref-Cookie → Stripe `metadata.ref`, siehe
+// `referralServer.ts`). Das frühere client-seitige `appendRef()` entfiel damit.
+// `getRefCode()` bleibt, weil die Attribution (`attribution.ts`) den Code beim
+// Signup + Gruppenkurs-Checkout mitsendet.
 
 // Beim Laden der Seite: ?ref=CODE einlesen, Cookie setzen, Besuch zählen.
 export function captureRefFromUrl(): void {
