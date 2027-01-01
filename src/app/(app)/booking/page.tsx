@@ -11,6 +11,7 @@ import LessonsList from "@/components/booking/LessonsList";
 import LessonCalendar from "@/components/booking/LessonCalendar";
 import WeekSchedule from "@/components/booking/WeekSchedule";
 import TeacherProfiles from "@/components/booking/TeacherProfiles";
+import VideoPlayer from "@/components/VideoPlayer";
 import Link from "next/link";
 import { getAccess } from "@/lib/access";
 import { useLang, tr, type Lang } from "@/lib/i18n";
@@ -198,15 +199,29 @@ export default function BookingPage() {
       ) : (
         // -------- Schüler: gewählter Lehrer → Vorstellung + Buchung --------
         <>
-          {selected && (selected.bio || selected.highlights.length > 0) && (
-            <div className="card p-6 space-y-3">
-              {selected.bio && <p className="text-[15px] text-cream-dim leading-relaxed">{selected.bio}</p>}
-              {selected.highlights.length > 0 && (
-                <ul className="space-y-2 text-[15px]">
-                  {selected.highlights.map((h, i) => (
-                    <li key={i} className="flex gap-2.5 text-cream-dim"><span className="text-gold-bright shrink-0">✓</span><span>{h}</span></li>
-                  ))}
-                </ul>
+          {selected && (selected.introVideoId || selected.bio || selected.highlights.length > 0) && (
+            <div className="space-y-4">
+              {selected.introVideoId && (
+                <VideoPlayer
+                  videoId={selected.introVideoId}
+                  title={tr(lang, `Intro video — ${selected.name}`, `Vorstellungsvideo — ${selected.name}`)}
+                />
+              )}
+              {(selected.bio || selected.highlights.length > 0) && (
+                <div className="card p-6 space-y-3">
+                  <div className="font-semibold text-cream">
+                    {tr(lang, `Meet ${selected.name.split(" ")[0]}`, `${selected.name.split(" ")[0]} kennenlernen`)}
+                    {selected.languages && <span className="font-normal text-cream-dim"> · 🗣 {selected.languages}</span>}
+                  </div>
+                  {selected.bio && <p className="text-[15px] text-cream-dim leading-relaxed">{selected.bio}</p>}
+                  {selected.highlights.length > 0 && (
+                    <ul className="space-y-2 text-[15px]">
+                      {selected.highlights.map((h, i) => (
+                        <li key={i} className="flex gap-2.5 text-cream-dim"><span className="text-gold-bright shrink-0">✓</span><span>{h}</span></li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               )}
             </div>
           )}
