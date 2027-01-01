@@ -150,7 +150,7 @@ export default async function B1CoursePage() {
           </div>
         </section>
 
-        {/* 8-week outline */}
+        {/* course outline */}
         <section className="bg-[#F7DEAD]">
           <div className="max-w-3xl mx-auto px-6 py-12 space-y-4">
             <h2 className="text-2xl font-bold text-[#8A3030] text-center">{c.outlineHeading}</h2>

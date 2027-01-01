@@ -78,7 +78,7 @@ export default function Home() {
         </div>
 
         <div className="rounded-2xl bg-[#FBF2DA] p-3 shadow-lg border border-black/5">
-          <VideoPlayer videoId={SITE.introVideoId} title="German with Marvin — how it works" />
+          <VideoPlayer videoId={SITE.homeVideoId} title="German with Marvin — how it works" />
           <p className="text-center text-xs text-[#3B2922]/55 py-2">Watch how it works · 2 min</p>
         </div>
       </section>

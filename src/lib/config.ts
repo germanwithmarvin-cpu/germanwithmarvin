@@ -4,7 +4,10 @@
 // Aus dem Link https://www.youtube.com/watch?v=ABC123  ist die Video-ID = "ABC123".
 
 export const SITE = {
-  // Verkaufsvideo auf der Startseite (YouTube). Kann Link oder reine ID sein.
+  // Eigenes Video NUR für die Startseite (YouTube). Kann Link oder reine ID sein.
+  homeVideoId: "BexPAdwbHuU",
+  // Gemeinsames „So funktioniert's"-Video auf den übrigen Seiten
+  // (/german-course, /b1-course, /marvin, Audience-Landing, Leveltest).
   introVideoId: "1U2sTcL5BBA",
   contactEmail: "marvin@germanwithmarvin.com",
   // Für "Nur Vokabel"-Nutzer (Skool): Link zu deinem Skool-Kurs mit den Videos.
@@ -154,7 +157,7 @@ export const GROUP_COURSE = {
   time: "09:00",            // Startzeit (lokale Zeit in `timezone`)
   endTime: "09:50",
   timezone: "Europe/Berlin",
-  startDate: "2027-01-09",  // ISO-Datum, Samstag – erster Termin
+  startDate: "2027-02-13",  // ISO-Datum, Samstag – erster Termin (2. Februar-Wochenende)
   appAccessDays: 70,        // Kurskauf schaltet zusätzlich das Selbstlern-Abo so viele Tage frei
   joinActive: false,        // Join-Button im Kursbereich erst aktiv, wenn true UND meetLink gesetzt
   meetLink: "",             // wiederkehrender Google-Meet-Link (du trägst ihn ein – Workspace-Abo vorhanden)
@@ -162,7 +165,7 @@ export const GROUP_COURSE = {
 
 // Kostenlose Live-Probestunde (Gruppen-Schnupperstunde) zur FESTEN Zeit.
 export const PROBESTUNDE = {
-  date: "2027-01-03",       // fester Einzeltermin (ISO-Datum, So); leer lassen für wiederkehrend per weekday
+  date: "2027-02-07",       // fester Einzeltermin (ISO-Datum, So); leer lassen für wiederkehrend per weekday
   weekday: "Sun",           // Fallback-Wochentag, wenn `date` leer ist
   time: "10:00",            // feste Uhrzeit (Wandzeit in `timezone`) = 16:00 Vietnam-Zeit (ICT)
   durationMin: 60,          // 10:00–11:00 Berlin (= 16:00–17:00 Vietnam)

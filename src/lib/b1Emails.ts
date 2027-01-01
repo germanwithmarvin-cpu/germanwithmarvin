@@ -5,7 +5,7 @@
 // wie gewohnt nach. Jede Mail trägt einen 1-Klick-Abmeldelink, signiert über die
 // E-Mail (kein Konto nötig).
 
-import { SITE } from "@/lib/config";
+import { SITE, GROUP_COURSE, groupCoursePrice, eurLabel } from "@/lib/config";
 import { sendEmail } from "@/lib/mail";
 import { subjectToken } from "@/lib/unsubscribe";
 
@@ -37,7 +37,7 @@ function contentFor(stage: B1Stage, firstName: string): Content {
           `${hi} thanks for taking the free B1 test. It takes a bit of courage to check where you really stand — so, well done.`,
           `Here is the honest picture. The B1 exam has four parts: reading, listening, writing and speaking. Almost everyone is strong in one or two and weaker in the others. That is completely normal. The exam does not test how clever you are — it tests a few clear skills that you can learn and practise.`,
           `If you need B1 for your Einbürgerung or your residence permit, here is the good news: with a clear plan and a little guidance, the gap closes faster than you think. I have taken many students all the way to their certificate, including people who felt far from ready at the start.`,
-          `Over the next days I will send you a few short, practical tips for the parts most people find hard — writing and speaking. No long theory, just what really helps in the exam. If you want to see the full plan now, have a look at my 8-week B1 course — a small live group, taught by me.`,
+          `Over the next days I will send you a few short, practical tips for the parts most people find hard — writing and speaking. No long theory, just what really helps in the exam. If you want to see the full plan now, have a look at my ${GROUP_COURSE.weeks}-week B1 course — a small live group, taught by me.`,
         ],
         cta: "See the B1 course",
         href: `${BASE_URL}/b1-course`,
@@ -87,9 +87,9 @@ function contentFor(stage: B1Stage, firstName: string): Content {
         heading: "Join the B1 group course",
         paras: [
           `${hi} if you are serious about passing B1 for your Einbürgerung or residence permit, here is the clearest path I can offer you.`,
-          `My B1 Exam Prep is an 8-week live course, taught by me, in a small group of no more than 10 people. We meet twice a week and cover everything the exam tests — reading, listening, writing and speaking — with your own homework and personal feedback from me.`,
+          `My B1 Exam Prep is a ${GROUP_COURSE.weeks}-week live course, taught by me, in a small group of no more than ${GROUP_COURSE.maxSeats} people. We meet twice a week and cover everything the exam tests — reading, listening, writing and speaking — with your own homework and personal feedback from me.`,
           `You also get my complete learning app included free for the whole course (normally $29/month): video lessons, the flashcard trainer, grammar, reading stories and an exam trainer. It is your practice toolkit between our live classes.`,
-          `The price is a single payment of €290 (plus tax). The group is small on purpose, so places are limited. And it is safe: if too few people join, the course does not start and you get your money back.`,
+          `The price is a single payment of ${eurLabel(groupCoursePrice())} (plus tax). The group is small on purpose, so places are limited. And it is safe: if too few people join, the course does not start and you get your money back.`,
           `If you want in, join below. And if you have a question first, just reply to this email — it comes straight to me.`,
         ],
         cta: "Join the B1 course",
