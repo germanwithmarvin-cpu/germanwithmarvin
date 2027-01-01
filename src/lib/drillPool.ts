@@ -1,15 +1,22 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { getDrillForUnit, generateDrill } from "@/lib/drills";
+import { getDrillForUnit, generateDrill, generateOrderDrill, type DrillSet } from "@/lib/drills";
 import { DRILL_AI } from "@/lib/config";
 import type { Exercise } from "@/lib/training";
 
-// Dynamisches Training (Client-Seite): zieht eine Drill-Runde aus dem GETEILTEN
-// KI-Pool (tr_drill_pool). Ist der Pool dünn, wird eine gedeckelte Nachfüllung
-// über /api/drill-generate angestoßen. Ist er leer, wird einmal synchron auf die
-// erste Generierung gewartet. Fällt alles aus, kommt der bisherige statische
-// Generator zum Zug – der Drill bricht nie.
+// Dynamisches Training (Client-Seite). Zwei Wege, je nach Einheit:
+//
+//  • Wortstellungs-/Satzbau-Einheiten (order): die KI TAUSCHT bei Wiederholung
+//    nur ein Objekt aus (tr_drill_objects). Die Aufgabe selbst und die Antwort
+//    (= die richtige Reihenfolge) kommen fest aus drills.ts – die KI erfindet
+//    nichts und liefert nie die Antwort. Start-Objekte decken den Kaltstart,
+//    daher NIE blockierend.
+//  • Gap-Einheiten (ruht derzeit): Runde aus dem geteilten Aufgaben-Pool
+//    (tr_drill_pool), bei dünnem Pool gedeckelte Nachfüllung.
+//
+// Fällt irgendetwas aus, kommt der geprüfte statische Generator zum Zug – der
+// Drill bricht nie.
 
 type PoolRow = { id: string; prompt: string; answers: unknown; explain: string | null };
 
@@ -65,24 +72,65 @@ function triggerTopUp(unitSlug: string): Promise<unknown> {
   }).catch(() => null);
 }
 
+// ── Objekt-Tausch-Pfad (order-Einheiten) ───────────────────────────────────
+// Liest die zusätzlichen KI-Objekte je Vorlage und gibt sie dem geprüften
+// generateOrderDrill als `extra` mit. Dort entscheidet die feste Logik: erstes
+// Vorkommen = Original, Wiederholung = getauschtes Objekt (Start-Objekte + KI).
+async function readObjects(unitSlug: string): Promise<Map<string, string[]>> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("tr_drill_objects")
+    .select("template_key, obj")
+    .eq("unit_slug", unitSlug)
+    .limit(2000);
+  const m = new Map<string, string[]>();
+  for (const r of (data ?? []) as { template_key: string; obj: string }[]) {
+    const a = m.get(r.template_key) ?? [];
+    a.push(r.obj);
+    m.set(r.template_key, a);
+  }
+  return m;
+}
+
+async function orderRoundWithAi(set: DrillSet, unitSlug: string, count: number): Promise<Exercise[]> {
+  const slotted = (set.orderItems ?? []).filter((it) => it.objSlot != null);
+  let objs: Map<string, string[]>;
+  try { objs = await readObjects(unitSlug); } catch { objs = new Map(); }
+
+  // Hat eine Slot-Vorlage noch zu wenige KI-Objekte, im Hintergrund nachfüllen.
+  // NIE blockierend: die Start-Objekte aus drills.ts sorgen sofort für Varianz.
+  const needsTopUp = slotted.some(
+    (it) => (objs.get(it.order.join("|"))?.length ?? 0) < DRILL_AI.objPerTemplateMin,
+  );
+  if (needsTopUp) void triggerTopUp(unitSlug);
+
+  const extra = new Map<number, string[]>();
+  (set.orderItems ?? []).forEach((it, i) => {
+    if (it.objSlot == null) return;
+    const e = objs.get(it.order.join("|"));
+    if (e && e.length) extra.set(i, e);
+  });
+  return generateOrderDrill(set, count, extra);
+}
+
 export async function getAiDrillRound(unitSlug: string, count: number): Promise<Exercise[]> {
   const set = getDrillForUnit(unitSlug);
   const staticFallback = () => (set ? generateDrill(set, count) : []);
   // KI nur für ausdrücklich freigegebene Einheiten; sonst geprüfte statische
   // Aufgaben (kein Pool-Read, keine Generierung).
-  if (!DRILL_AI.enabledUnits.includes(unitSlug)) return staticFallback();
+  if (!set || !DRILL_AI.enabledUnits.includes(unitSlug)) return staticFallback();
   try {
-    let rows = await readPool(unitSlug);
+    // Wortstellungs-/Satzbau-Einheiten: nur Objekt-Tausch.
+    if (set.orderItems?.length) return await orderRoundWithAi(set, unitSlug, count);
 
+    // Gap-Einheiten (ruht derzeit): Runde aus dem Aufgaben-Pool.
+    let rows = await readPool(unitSlug);
     if (rows.length === 0) {
-      // Kaltstart: einmal auf die erste Generierung warten, damit die Runde Inhalt hat.
       await triggerTopUp(unitSlug);
       rows = await readPool(unitSlug);
     } else if (rows.length < DRILL_AI.poolMin) {
-      // Dünner Pool: im Hintergrund nachfüllen, diese Runde läuft sofort weiter.
       void triggerTopUp(unitSlug);
     }
-
     if (rows.length === 0) return staticFallback();
     return drawRound(rows, count);
   } catch {

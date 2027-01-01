@@ -73,20 +73,35 @@ export const EXAM_AI = {
 // Pool füllt sich automatisch nach, wenn er dünn wird – gedeckelt wie beim
 // Prüfungstrainer (Tageslimit/Nutzer + globale Monats-Notbremse).
 export const DRILL_AI = {
-  // Welche Einheiten KI-generierte Aufgaben bekommen. LEER = KI AUS → überall
-  // der geprüfte statische Generator. Eine Einheit NUR eintragen, wenn ihre
-  // generierten Aufgaben als korrekt verifiziert sind. Wortstellungs-/Grammatik-
-  // Einheiten sind riskant (die Lücke-Antwort-Zuordnung kann kippen) und bleiben
-  // vorerst draußen.
-  enabledUnits: [] as string[],
+  // Welche Einheiten KI greifen lassen. Für diese Einheiten TAUSCHT die KI bei
+  // Wiederholung nur EIN Objekt aus (objekt-basiert, Antwort bleibt fest) – sie
+  // erfindet keine Aufgaben. Freigeschaltet sind bewusst NUR die
+  // Wortstellungs-/Satzbau-Einheiten (order-Typ): dort ist der Tausch
+  // beweisbar sicher, weil das getauschte Objekt an fester Position steht und
+  // die richtige Reihenfolge (= die Antwort) nicht verändert. Gap-Einheiten, bei
+  // denen die Antwort vom Objekt abhängt (Artikel, Plural, Adjektivendungen,
+  // Genitiv, n-Deklination …), bleiben bewusst draußen.
+  enabledUnits: [
+    "verb-position",
+    "subordinate-clauses",
+    "subordinate-modals",
+    "sentence-builder-a1",
+    "sentence-builder-a2",
+    "sentence-builder-b1",
+    "sentence-builder-b2",
+  ] as string[],
   model: "claude-haiku-5-5",      // gleiches günstiges Modell wie die Korrektur
   maxOutputTokens: 2000,          // Puffer für ~12 Gap-Aufgaben als JSON
-  genCount: 12,                   // neue Aufgaben pro Generierung
-  poolCap: 120,                   // max. gecachte Aufgaben je Einheit (kein Endloswachstum)
-  poolMin: 24,                    // darunter stößt der Client eine Nachfüllung an
+  genCount: 12,                   // neue Aufgaben pro Generierung (gap-Pfad, ruht)
+  poolCap: 120,                   // max. gecachte Gap-Aufgaben je Einheit (gap-Pfad)
+  poolMin: 24,                    // darunter stößt der Client eine Nachfüllung an (gap-Pfad)
   dailyLimitTrial: 15,            // Generierungen/Tag/Nutzer im Trial
   dailyLimitPaid: 60,             // Generierungen/Tag/Nutzer zahlend
   monthlyOutputTokenCap: 2_000_000, // GETEILTE Notbremse mit der KI-Korrektur
+  // ── Objekt-Tausch (order-Einheiten) ──────────────────────────────────────
+  objGenPerTemplate: 4,           // neue Objekte je Vorlage pro Generierung
+  objPerTemplateCap: 16,          // max. KI-Objekte je Vorlage (kein Endloswachstum)
+  objPerTemplateMin: 3,           // hat eine Vorlage weniger KI-Objekte, wird nachgefüllt
 };
 
 // Lead-Magnet: gratis A1-Story-PDF gegen E-Mail. Datei nach public/materials/

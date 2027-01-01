@@ -71,6 +71,106 @@ export async function POST(req: Request) {
     return j({ error: "capacity", message: "Die KI ist gerade ausgelastet.", generated: 0 }, 503);
   }
 
+  // ══ Objekt-Tausch-Zweig (Wortstellungs-/Satzbau-Einheiten) ═════════════════
+  // Die KI liefert NUR zusätzliche Objekte je Vorlage – nie eine ganze Aufgabe,
+  // nie die Antwort. Die Antwort ist die Reihenfolge (fest in drills.ts); ein
+  // Objekt sitzt an fester Position und verändert sie nicht. Darum ist dieser
+  // Zweig strukturell sicher.
+  if (set.orderItems && set.orderItems.length > 0) {
+    if (!process.env.ANTHROPIC_API_KEY) {
+      return j({ error: "ai", message: "KI nicht konfiguriert (ANTHROPIC_API_KEY fehlt).", generated: 0 }, 502);
+    }
+
+    // Bestehende Objekte je Vorlage laden (Dubletten + Deckel respektieren).
+    const { data: existingRows } = await db.from("tr_drill_objects")
+      .select("template_key, obj").eq("unit_slug", unitSlug);
+    const existing = new Map<string, Set<string>>();
+    for (const r of (existingRows ?? []) as { template_key: string; obj: string }[]) {
+      const s = existing.get(r.template_key) ?? new Set<string>();
+      s.add(r.obj.toLowerCase());
+      existing.set(r.template_key, s);
+    }
+
+    // Nur Vorlagen mit Slot, die den Deckel noch nicht erreicht haben.
+    const targets = set.orderItems
+      .map((it) => ({ it, key: it.order.join("|") }))
+      .filter(({ it, key }) => it.objSlot != null && (existing.get(key)?.size ?? 0) < DRILL_AI.objPerTemplateCap)
+      .map(({ it, key }) => {
+        const original = it.order[it.objSlot!];
+        const known = [original, ...(it.objects ?? []), ...Array.from(existing.get(key) ?? [])];
+        return { key, objType: it.objType ?? "gleichartiger Baustein", example: original, avoid: Array.from(new Set(known)) };
+      });
+
+    if (targets.length === 0) return j({ generated: 0, reason: "cap" });
+
+    const system = [
+      `You extend a German word-order drill. The exercise and its correct answer are FIXED; you ONLY supply extra interchangeable "objects" that slot into one fixed position of a sentence.`,
+      `For each template you get: a "key", an "objType" (the grammatical kind of the slot, in German), an "example" (the original object that currently fills the slot), and "avoid" (objects already in use – do NOT repeat any of these).`,
+      `For EACH template, return exactly ${DRILL_AI.objGenPerTemplate} NEW objects that:`,
+      `- are the SAME grammatical type as the example (same case, number and form), so the sentence stays correct when the object is swapped in;`,
+      `- are natural, common, everyday German;`,
+      `- are short: a single word or a short phrase (max ~3 words), matching the example's shape (if the example has no article, yours have none; if it is a place like "nach Berlin", yours are places in the same form);`,
+      `- are NOT in the "avoid" list and are all different from each other.`,
+      `Do NOT return articles/answers/explanations or full sentences – only the object text itself.`,
+      `Answer ONLY with valid JSON (no markdown, no extra text) in exactly this schema:`,
+      `{"results":[{"key":"<the key>","objects":["...","..."]}]}`,
+      `Templates:`,
+      JSON.stringify(targets.map((t) => ({ key: t.key, objType: t.objType, example: t.example, avoid: t.avoid }))),
+    ].join("\n");
+    const userMsg = `Produce ${DRILL_AI.objGenPerTemplate} new objects for each of the ${targets.length} templates. JSON only.`;
+
+    let results: { key?: unknown; objects?: unknown }[] = [];
+    let inTok = 0, outTok = 0;
+    try {
+      const anthropic = new Anthropic();
+      const resp = await anthropic.messages.create({
+        model: DRILL_AI.model,
+        max_tokens: DRILL_AI.maxOutputTokens,
+        thinking: { type: "disabled" },
+        output_config: { effort: "low" },
+        system,
+        messages: [{ role: "user", content: userMsg }],
+      });
+      inTok = resp.usage?.input_tokens ?? 0;
+      outTok = resp.usage?.output_tokens ?? 0;
+      const raw = resp.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("").trim();
+      const mm = raw.match(/\{[\s\S]*\}/);
+      if (mm) {
+        const parsed = JSON.parse(mm[0]) as { results?: { key?: unknown; objects?: unknown }[] };
+        if (Array.isArray(parsed.results)) results = parsed.results;
+      }
+    } catch (e) {
+      const status = (e as { status?: number })?.status;
+      console.error("[drill-generate/objects] Anthropic-Fehler:", status, (e as { message?: string })?.message);
+      return j({ error: "ai", message: "Die KI ist gerade nicht erreichbar.", generated: 0 }, 502);
+    }
+
+    await db.from("ai_usage").insert({ user_id: user.id, feature: "drill-gen", input_tokens: inTok, output_tokens: outTok });
+
+    // Validierung: reiner, kurzer Objekttext; keine Dublette (gegen avoid + Batch).
+    const OK = /^\p{L}[\p{L} .'’\-]{0,38}$/u;
+    const byKey = new Map(targets.map((t) => [t.key, new Set(t.avoid.map((a) => a.toLowerCase()))]));
+    const rows: { unit_slug: string; template_key: string; obj: string }[] = [];
+    for (const r of results) {
+      const key = String(r?.key ?? "");
+      const avoid = byKey.get(key);
+      if (!avoid || !Array.isArray(r?.objects)) continue; // unbekannter/erfundener key → raus
+      for (const o of r.objects as unknown[]) {
+        const obj = String(o ?? "").trim();
+        const low = obj.toLowerCase();
+        if (!obj || obj.length > 40) continue;
+        if (!OK.test(obj)) continue;       // keine Ziffern/Sonderzeichen/Lücken
+        if (avoid.has(low)) continue;      // schon vorhanden (original/seed/Pool)
+        avoid.add(low);                    // auch Batch-intern deduplizieren
+        rows.push({ unit_slug: unitSlug, template_key: key, obj });
+      }
+    }
+
+    if (rows.length === 0) return j({ error: "parse", message: "Konnte keine gültigen Objekte erzeugen.", generated: 0 }, 502);
+    await db.from("tr_drill_objects").upsert(rows, { onConflict: "unit_slug,template_key,obj", ignoreDuplicates: true });
+    return j({ generated: rows.length });
+  }
+
   // --- Pool-Deckel pro Einheit: nicht unbegrenzt wachsen lassen ---
   const { count: poolCount } = await db.from("tr_drill_pool")
     .select("id", { count: "exact", head: true }).eq("unit_slug", unitSlug);
