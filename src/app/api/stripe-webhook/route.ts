@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { LESSON } from "@/lib/config";
+import { REF_CODE_RE } from "@/lib/referralServer";
 import { syncStudentGoogleEvents } from "@/lib/google";
 import { sendGroupCourseConfirmation } from "@/lib/groupCourseEmails";
 
@@ -109,11 +110,16 @@ async function grantLessonCredits(userId: string, teacherId: number, credits: nu
 }
 
 // ---- Empfehlungs-/Provisions-Codes (Affiliate) ----------------------------
-// Kam die Zahlung über ?ref=CODE, steht der Code als client_reference_id in der
-// Checkout-Session. Nur verbuchen, wenn der Code existiert (sonst ignorieren).
-// Idempotent über stripe_session_id. Fehler hier dürfen den Webhook nie stören.
+// Kam die Zahlung über ?ref=CODE, steht der Code in den Session-Metadaten
+// (metadata.ref, vom Checkout aus dem gs_ref-Cookie gesetzt). client_reference_id
+// trägt bei allen aktuellen Checkouts die user_id (36-stellige UUID) — ältere
+// Zahlungslink-Käufe hatten dort den Code. Darum: bevorzugt metadata.ref, sonst
+// client_reference_id, aber nur wenn es dem Code-Format entspricht (UUIDs fallen
+// über die Längengrenze raus). Nur verbuchen, wenn der Code existiert (sonst
+// ignorieren). Idempotent über stripe_session_id. Fehler dürfen den Webhook nie stören.
 async function recordReferral(s: Stripe.Checkout.Session) {
-  const code = s.client_reference_id;
+  const cri = s.client_reference_id;
+  const code = s.metadata?.ref || (cri && REF_CODE_RE.test(cri) ? cri : null);
   if (!code) return;
   try {
     const db = admin();
@@ -130,7 +136,13 @@ async function recordReferral(s: Stripe.Checkout.Session) {
       },
       { onConflict: "stripe_session_id", ignoreDuplicates: true },
     );
-  } catch { /* best effort */ }
+  } catch (err) {
+    // Webhook nie scheitern lassen (Stripe würde sonst endlos retryen), aber
+    // nicht still schlucken: sonst bleibt z. B. eine fehlende referral-codes.sql
+    // unbemerkt und JEDE Verbuchung ist ein stummer No-op (genau dieser blinde
+    // Fleck hatte den ursprünglichen Bug verdeckt).
+    console.error("recordReferral failed:", (err as Error).message);
+  }
 }
 
 export async function POST(req: Request) {
@@ -199,8 +211,12 @@ export async function POST(req: Request) {
               await db.from("profiles").update({ access_scope: "full", access_expires_at: until }).eq("id", userId);
             }
             if (email) { try { await sendGroupCourseConfirmation({ to: email, name }); } catch { /* best effort */ } }
-            await recordReferral(s);
           }
+          // Außerhalb des !existing-Guards: recordReferral ist idempotent
+          // (onConflict stripe_session_id). So kann eine erneute Stripe-Zustellung
+          // eine beim ersten Mal still fehlgeschlagene Verbuchung nachholen —
+          // wie bei den beiden App-Pfaden unten.
+          await recordReferral(s);
         } else if (s.mode === "payment") {
           // Einmalzahlung fürs Jahr (einmaliger Stripe-Preis): Zugang 365 Tage ab
           // jetzt über profiles — my_access() wertet access_expires_at bereits aus,
