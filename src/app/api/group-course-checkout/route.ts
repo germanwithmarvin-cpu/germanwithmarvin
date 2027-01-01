@@ -11,7 +11,7 @@ function json(data: unknown, status = 200) {
 // Checkout für den B1-Live-Gruppenkurs. Einmalzahlung in EUR über Stripe
 // (Managed Payments / Merchant of Record → Stripe führt die USt ab). Login-
 // pflichtig, damit der Kauf einem Konto zugeordnet und der befristete App-Zugang
-// (8 Wochen) sauber vergeben werden kann. Der Webhook (kind="group_course")
+// (befristet, 70 Tage) sauber vergeben werden kann. Der Webhook (kind="group_course")
 // schreibt die Einschreibung + schaltet den Zugang frei + schickt die Bestätigung.
 export async function POST(req: Request) {
   const secretKey = process.env.STRIPE_SECRET_KEY;

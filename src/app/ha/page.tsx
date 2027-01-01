@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 //  HIER die YouTube-Video-ID eintragen — der Teil NACH "v=" in der YouTube-URL.
 //  Beispiel:  https://www.youtube.com/watch?v=AbC123xyz   ->   "AbC123xyz"
 //  Solange leer ("") zeigt die Seite einen Platzhalter statt des Videos.
-const HA_VIDEO_ID = "";
+const HA_VIDEO_ID = "BGkoXmYfQ-A";
 // ════════════════════════════════════════════════════════════════════════════
 
 // Ha = der zweite Lehrer in TEACHERS (Thanh Ha). Foto/Preis kommen von dort.

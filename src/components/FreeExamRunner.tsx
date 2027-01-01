@@ -229,7 +229,7 @@ export default function FreeExamRunner({ level, emailGate }: { level: string; em
             {/* Primary next step for the course funnel */}
             <div className="rounded-2xl bg-[#8A3030] text-white p-7 text-center space-y-3">
               <div className="text-xs uppercase tracking-[0.2em] text-[#E3A12F] font-semibold">{tr(lang, "Your next step", "Dein nächster Schritt")}</div>
-              <div className="text-xl font-bold">{tr(lang, "Get B1 exam-ready in 8 weeks", "In 8 Wochen fit für die B1-Prüfung")}</div>
+              <div className="text-xl font-bold">{tr(lang, "Get B1 exam-ready in 6 weeks", "In 6 Wochen fit für die B1-Prüfung")}</div>
               <Link href="/b1-course" className="block w-full px-6 py-4 rounded-xl bg-[#E3A12F] text-[#3b2116] font-bold text-lg hover:brightness-105">{B1_COPY.test.resultCourseCta} →</Link>
               <Link href="/b1-course#trial" className="inline-block text-white/90 underline underline-offset-2 font-semibold text-sm">{B1_COPY.test.resultTrialLessonCta}</Link>
             </div>
