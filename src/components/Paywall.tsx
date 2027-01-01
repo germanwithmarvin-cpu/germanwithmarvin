@@ -5,7 +5,6 @@ import Link from "next/link";
 import { checkoutUrl, discountCheckoutUrl, priceLabel, discountPriceLabel, hasDiscountLink, TAX_NOTE, SITE } from "@/lib/config";
 import { createClient } from "@/lib/supabase/client";
 import { getAccess, isCodeRedeemer } from "@/lib/access";
-import { appendRef } from "@/lib/referral";
 import { useLang, tr } from "@/lib/i18n";
 
 // Wird angezeigt, wenn ein Inhalt ohne Vollzugang geöffnet wird.
@@ -27,7 +26,7 @@ export default function Paywall({ title }: { title?: string }) {
   // Nur Code-Nutzer (Preply/Skool) bekommen den $19-Rabatt; Self-Service-Trial-
   // Nutzer sehen den vollen Preis. (Rabatt nur, wenn der Link hinterlegt ist.)
   const useDiscount = trialEnded && hasDiscountLink() && redeemer;
-  const payHref = appendRef(useDiscount ? discountCheckoutUrl(email) : checkoutUrl(email));
+  const payHref = useDiscount ? discountCheckoutUrl(email) : checkoutUrl(email);
   const payLabel = useDiscount ? discountPriceLabel() : priceLabel();
 
   return (

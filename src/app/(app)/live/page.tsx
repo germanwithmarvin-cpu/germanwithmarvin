@@ -26,7 +26,7 @@ export default function LiveUndPruefung() {
 
   const cards: Card[] = [
     // Demo-Konten dürfen nicht buchen → 1:1-Karte ausblenden.
-    ...(isDemo ? [] : [{ href: "/booking", icon: "🗓️", title: tr(lang, "1-on-1 lessons with Marvin", "1:1-Stunden mit Marvin"), sub: tr(lang, "Private lessons, flexible booking", "Privatunterricht, flexibel buchbar") } as Card]),
+    ...(isDemo ? [] : [{ href: "/booking", icon: "🗓️", title: tr(lang, "1-on-1 lessons with Marvin or Ha", "1:1-Stunden mit Marvin oder Ha"), sub: tr(lang, "Private lessons, flexible booking", "Privatunterricht, flexibel buchbar") } as Card]),
     { href: "/course", icon: "📅", title: tr(lang, "B1 weekend course", "B1-Wochenendkurs"), sub: tr(lang, "Live group course for exam prep", "Live-Gruppenkurs zur Prüfungsvorbereitung") },
     { href: "/exams", icon: "📝", title: tr(lang, "Exam trainer", "Prüfungstrainer"), sub: tr(lang, "Practise Goethe/telc with instant feedback", "Goethe/telc üben – mit sofortiger Auswertung") },
   ];

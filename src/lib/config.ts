@@ -14,9 +14,6 @@ export const SITE = {
   // Social Media (englische Kurzvideos für Deutschlerner).
   tiktokUrl: "https://www.tiktok.com/@germanwithmarvin",
   instagramUrl: "https://www.instagram.com/germanwithmarvin/",
-  // Stripe-Zahlungslink für das Monats-Abo (Managed Payments / Merchant of Record) – LIVE.
-  // Pay-first für NEUE Kunden: Success-URL → /register (Konto entsteht nach Zahlung).
-  stripePaymentLink: "https://buy.stripe.com/6oU9AT7INcJE505chl7Re00",
   // Rabattierter Zahlungslink für Trial-Absolventen ($19, Preis fest eingebaut).
   // Diese sind schon registriert → im Stripe-Link Success-URL auf .../dashboard setzen.
   discountPaymentLink: "https://buy.stripe.com/7sY00j5AF5hccsx6X17Re01",
