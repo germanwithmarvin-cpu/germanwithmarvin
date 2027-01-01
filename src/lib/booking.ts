@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { introVideoForSlug } from "@/lib/teacherVideos";
 
 export type LessonSubscription = {
   quantity: number;
@@ -26,6 +27,7 @@ export type TeacherProfile = {
   photoUrl: string;
   hourlyRate: number | null; // in USD
   active: boolean;
+  introVideoId: string; // YouTube-ID fürs Vorstellungsvideo ("" = keins)
 };
 
 // Alle Lehrer-Profile (für die 1:1-Seite). Inaktive kommen mit, werden aber als
@@ -46,6 +48,7 @@ export async function getTeachers(): Promise<TeacherProfile[]> {
     photoUrl: t.photo_url || `/teachers/${t.slug}.jpg`,
     hourlyRate: t.hourly_rate_cents != null ? t.hourly_rate_cents / 100 : null,
     active: Boolean(t.active),
+    introVideoId: introVideoForSlug(t.slug),
   }));
 }
 
