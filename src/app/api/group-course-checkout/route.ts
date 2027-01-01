@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { GROUP_COURSE, groupCoursePrice, groupCoursePriceId } from "@/lib/config";
+import { refCodeFromRequest, REF_CODE_RE } from "@/lib/referralServer";
 
 export const runtime = "nodejs";
 
@@ -54,6 +55,16 @@ export async function POST(req: Request) {
   for (const k of ["utm_source", "utm_medium", "utm_campaign", "gclid", "ref"]) {
     const v = clip(body?.[k]);
     if (v) meta[k] = v;
+  }
+  // body.ref auf das Code-Format prüfen (UTM-Felder bleiben frei) — ungültige
+  // Werte verwerfen, damit kein Müll in den Stripe-Metadaten landet; der
+  // Cookie-Fallback unten füllt dann ggf. nach.
+  if (meta.ref && !REF_CODE_RE.test(meta.ref)) delete meta.ref;
+  // Fallback: schickt der Client den Empfehlungscode nicht im Body mit, aus dem
+  // gs_ref-Cookie lesen. Body-Wert (Last-Click) behält Vorrang.
+  if (!meta.ref) {
+    const ref = refCodeFromRequest(req);
+    if (ref) meta.ref = ref;
   }
 
   const price = groupCoursePrice();

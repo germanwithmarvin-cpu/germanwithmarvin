@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createClient } from "@/lib/supabase/server";
 import { COURSE, APP_PRICE_MONTHLY, APP_YEARLY_TOTAL } from "@/lib/config";
+import { refCodeFromRequest } from "@/lib/referralServer";
 
 export const runtime = "nodejs";
 
@@ -47,6 +48,10 @@ export async function POST(req: Request) {
   const origin = req.headers.get("origin") ?? new URL(req.url).origin;
   const meta: Record<string, string> = { kind: "app", plan };
   if (mode === "payment") meta.grant_days = "365"; // Einmalzahlung = 1 Jahr Zugang
+  // Empfehlungscode aus dem gs_ref-Cookie mitgeben → der Webhook verbucht die
+  // Zahlung auf den Affiliate-Code (recordReferral liest metadata.ref).
+  const ref = refCodeFromRequest(req);
+  if (ref) meta.ref = ref;
 
   const session = await stripe.checkout.sessions.create({
     mode,
