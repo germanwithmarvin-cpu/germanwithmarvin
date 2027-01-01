@@ -20,7 +20,7 @@ create table if not exists public.teachers (
   highlights        jsonb not null default $$[]$$,
   languages         text not null default $$$$,
   photo_url         text not null default $$$$,
-  hourly_rate_cents int,                 -- Marvin 5900, Thanh Ha 2500 (Anzeige/Phase 2)
+  hourly_rate_cents int,                 -- Marvin 3300 ($33), Thanh Ha 3000 ($30) (Anzeige/Phase 2)
   stripe_price_id   text,                 -- eigener Stripe-Preis je Lehrer (Phase 2)
   active            boolean not null default true,
   sort_order        int not null default 0,
@@ -42,7 +42,7 @@ values (
   $$Hi, I'm Marvin. I've been teaching German full-time for over 4 years, with thousands of one-on-one hours behind me. I built German Simplified to make the language actually click — clear explanations, real conversation, and a system that makes vocabulary and grammar stick. Whether you're starting from zero or pushing toward an advanced level, I'll meet you exactly where you are.$$,
   $$["4+ years teaching · thousands of 1-on-1 lessons","Levels A1–C1 · structured, patient, no pressure","Creator of the German Simplified method"]$$::jsonb,
   $$German, English$$,
-  5900, $$price_1UGCpOEsa6rPVhI2woGYgISc$$, true, 1
+  3300, $$price_1UGCpOEsa6rPVhI2woGYgISc$$, true, 1
 )
 on conflict (id) do update set
   slug = excluded.slug, name = excluded.name, user_id = excluded.user_id,

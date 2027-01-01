@@ -33,23 +33,30 @@ export type TeacherProfile = {
 // Alle Lehrer-Profile (für die 1:1-Seite). Inaktive kommen mit, werden aber als
 // „bald buchbar" markiert. Foto: teachers.photo_url oder Konvention /teachers/<slug>.jpg.
 export async function getTeachers(): Promise<TeacherProfile[]> {
-  const { data } = await createClient()
-    .from("teachers")
-    .select("id, slug, name, display_role, bio, highlights, languages, photo_url, hourly_rate_cents, active, sort_order")
-    .order("sort_order", { ascending: true });
-  return (data ?? []).map((t) => ({
-    id: t.id,
-    slug: t.slug,
-    name: t.name,
-    role: t.display_role ?? "",
-    bio: t.bio ?? "",
-    highlights: Array.isArray(t.highlights) ? (t.highlights as string[]) : [],
-    languages: t.languages ?? "",
-    photoUrl: t.photo_url || `/teachers/${t.slug}.jpg`,
-    hourlyRate: t.hourly_rate_cents != null ? t.hourly_rate_cents / 100 : null,
-    active: Boolean(t.active),
-    introVideoId: introVideoForSlug(t.slug),
-  }));
+  const db = createClient();
+  const baseCols = "id, slug, name, display_role, bio, highlights, languages, photo_url, hourly_rate_cents, active, sort_order";
+  // intro_video_id kommt aus der DB (Migration teacher-intro-video.sql). Falls die
+  // Migration auf dieser Umgebung noch nicht lief, ohne die Spalte erneut laden
+  // und auf die Code-Map (teacherVideos.ts) zurückfallen – so bricht der Chooser nie.
+  const primary = await db.from("teachers").select(`${baseCols}, intro_video_id`).order("sort_order", { ascending: true });
+  const fallback = primary.error ? await db.from("teachers").select(baseCols).order("sort_order", { ascending: true }) : null;
+  const rows = ((fallback?.data ?? primary.data) ?? []) as Array<Record<string, unknown>>;
+  return rows.map((t) => {
+    const slug = String(t.slug ?? "");
+    return {
+      id: Number(t.id),
+      slug,
+      name: String(t.name ?? ""),
+      role: String(t.display_role ?? ""),
+      bio: String(t.bio ?? ""),
+      highlights: Array.isArray(t.highlights) ? (t.highlights as string[]) : [],
+      languages: String(t.languages ?? ""),
+      photoUrl: (t.photo_url as string) || `/teachers/${slug}.jpg`,
+      hourlyRate: t.hourly_rate_cents != null ? Number(t.hourly_rate_cents) / 100 : null,
+      active: Boolean(t.active),
+      introVideoId: (t.intro_video_id as string | null | undefined) || introVideoForSlug(slug),
+    };
+  });
 }
 
 // Aktuelles Abo des eingeloggten Schülers bei einem Lehrer (oder null, wenn keins).
