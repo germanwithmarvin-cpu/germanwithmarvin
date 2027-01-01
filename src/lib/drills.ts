@@ -31,7 +31,15 @@ type OrderItem = {
   prompt: string; // Anweisung inkl. festem Satzanfang
   order: string[]; // die EINE richtige Reihenfolge der Bausteine
   verb: number; // Index des finiten Verbs in `order` (Positions-Markierung)
-  explain: string; // Erklärung nach dem Prüfen
+  explain: string; // Erklärung nach dem Prüfen (nur die Regel, kein fester Satz)
+  // ── Objekt-Tausch (optional) ──────────────────────────────────────────────
+  // Ein Baustein, der beim WIEDERHOLEN gegen ein gleichartiges Objekt getauscht
+  // werden darf, OHNE die richtige Reihenfolge zu ändern (die Antwort ist die
+  // Position, nicht das Objekt). objSlot = Index in `order`; objType = Hinweis
+  // für die KI; objects = geprüfte Start-Alternativen (KI erweitert sie später).
+  objSlot?: number;
+  objType?: string;
+  objects?: string[];
 };
 
 export type DrillSet = {
@@ -42,8 +50,9 @@ export type DrillSet = {
   orderItems?: OrderItem[]; // wenn gesetzt: Satzbau-Drill (order) statt Lücken
 };
 
-// Konstruktor für Satzbau-Einträge.
-const O = (prompt: string, order: string[], verb: number, explain: string): OrderItem => ({ prompt, order, verb, explain });
+// Konstruktor für Satzbau-Einträge. Optional mit Objekt-Slot für den Tausch.
+const O = (prompt: string, order: string[], verb: number, explain: string, objSlot?: number, objType?: string, objects?: string[]): OrderItem =>
+  ({ prompt, order, verb, explain, ...(objSlot != null ? { objSlot, objType, objects } : {}) });
 
 // ─── Feste Präpositionen ─────────────────────────────────────────────────────
 const PREP = (verb: string, govern: string, sentences: string[]): DrillItem => ({
@@ -757,16 +766,16 @@ const SUBORDINATE_CLAUSES: DrillSet = {
   key: "subordinate-clauses", unitSlug: "subordinate-clauses", title: "Subordinate clauses",
   items: [],
   orderItems: [
-    O("Ergänze den Nebensatz: „Ich glaube, dass …”", ["sie", "Recht", "hat"], 2, "Im Nebensatz steht das finite Verb am **Ende**: …, dass sie Recht **hat**."),
-    O("Ergänze: „Ich weiß, dass …”", ["sie", "in Berlin", "wohnt"], 2, "Nebensatz: Verb ans **Ende** – …, dass sie in Berlin **wohnt**."),
-    O("Ergänze: „Er sagt, dass …”", ["das Wetter", "schön", "ist"], 2, "Nebensatz: Verb ans **Ende** – …, dass das Wetter schön **ist**."),
-    O("Ergänze: „Ich komme nicht, weil …”", ["ich", "keine Zeit", "habe"], 2, "weil-Satz: Verb ans **Ende** – …, weil ich keine Zeit **habe**."),
-    O("Ergänze: „Ruf mich an, wenn …”", ["du", "fertig", "bist"], 2, "wenn-Satz: Verb ans **Ende** – …, wenn du fertig **bist**."),
-    O("Ergänze: „Ich frage, ob …”", ["du", "morgen", "kommst"], 2, "ob-Satz: Verb ans **Ende** – …, ob du morgen **kommst**."),
-    O("Ergänze: „Ich hoffe, dass …”", ["er", "mir", "hilft"], 2, "Nebensatz: Verb ans **Ende** – …, dass er mir **hilft**."),
-    O("Ergänze: „Ich glaube, dass …”", ["er", "viel", "arbeitet"], 2, "Nebensatz: Verb ans **Ende** – …, dass er viel **arbeitet**."),
-    O("Ergänze: „Sie sagt, dass …”", ["sie", "gern", "liest"], 2, "Nebensatz: Verb ans **Ende** – …, dass sie gern **liest**."),
-    O("Ergänze: „Sei leise, weil …”", ["das Baby", "schläft"], 1, "weil-Satz: Verb ans **Ende** – …, weil das Baby **schläft**."),
+    O("Ergänze den Nebensatz: „Ich glaube, dass …”", ["sie", "Recht", "hat"], 2, "Im Nebensatz steht das finite Verb am **Ende**.", 1, "Akkusativobjekt", ["Zeit", "Hunger", "Angst", "Glück"]),
+    O("Ergänze: „Ich weiß, dass …”", ["sie", "in Berlin", "wohnt"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "Ort (wo)", ["in Hamburg", "in München", "allein", "hier"]),
+    O("Ergänze: „Er sagt, dass …”", ["das Wetter", "schön", "ist"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "prädikatives Adjektiv", ["kalt", "schlecht", "mild", "trüb"]),
+    O("Ergänze: „Ich komme nicht, weil …”", ["ich", "keine Zeit", "habe"], 2, "weil-Satz: das finite Verb steht am **Ende**.", 1, "verneintes Akkusativobjekt", ["keine Lust", "kein Geld", "keinen Hunger", "keine Ahnung"]),
+    O("Ergänze: „Ruf mich an, wenn …”", ["du", "fertig", "bist"], 2, "wenn-Satz: das finite Verb steht am **Ende**.", 1, "prädikatives Adjektiv", ["müde", "bereit", "krank", "wach"]),
+    O("Ergänze: „Ich frage, ob …”", ["du", "morgen", "kommst"], 2, "ob-Satz: das finite Verb steht am **Ende**.", 1, "Zeitangabe", ["heute", "später", "bald", "wieder"]),
+    O("Ergänze: „Ich hoffe, dass …”", ["er", "mir", "hilft"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "Dativpronomen", ["uns", "ihr", "dir", "ihnen"]),
+    O("Ergänze: „Ich glaube, dass …”", ["er", "viel", "arbeitet"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "Adverb", ["hart", "wenig", "gern", "nachts"]),
+    O("Ergänze: „Sie sagt, dass …”", ["sie", "gern", "liest"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "Adverb", ["viel", "laut", "abends", "selten"]),
+    O("Ergänze: „Sei leise, weil …”", ["das Baby", "schläft"], 1, "weil-Satz: das finite Verb steht am **Ende**.", 0, "Subjekt (3. Person Singular)", ["das Kind", "der Hund", "die Katze", "der Mann"]),
   ],
 };
 
@@ -820,16 +829,16 @@ const VERB_POSITION: DrillSet = {
   key: "verb-position", unitSlug: "verb-position", title: "Verb position",
   items: [],
   orderItems: [
-    O("Satz beginnt mit „Morgen …” — ordne die Bausteine.", ["gehe", "ich", "ins Kino"], 0, "Nach einem vorangestellten Teil steht das Verb an **Position 2**: Morgen **gehe** ich ins Kino."),
-    O("Satz beginnt mit „Am Montag …” — ordne die Bausteine.", ["fährt", "er", "nach Berlin"], 0, "Position 2 nach dem Satzanfang: Am Montag **fährt** er nach Berlin."),
-    O("Satz beginnt mit „Heute …” — ordne die Bausteine.", ["ist", "das Wetter", "schön"], 0, "Position 2: Heute **ist** das Wetter schön."),
-    O("Satz beginnt mit „Am Abend …” — ordne die Bausteine.", ["geht", "er", "spazieren"], 0, "Position 2: Am Abend **geht** er spazieren."),
-    O("Satz beginnt mit „Morgens …” — ordne die Bausteine.", ["trinke", "ich", "Kaffee"], 0, "Position 2: Morgens **trinke** ich Kaffee."),
-    O("Satz beginnt mit „Am Wochenende …” — ordne die Bausteine.", ["spielt", "sie", "Tennis"], 0, "Position 2: Am Wochenende **spielt** sie Tennis."),
-    O("Bilde die Ja/Nein-Frage.", ["Hast", "du", "Zeit"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Hast** du Zeit?"),
-    O("Bilde die Ja/Nein-Frage.", ["Kommst", "du", "mit"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Kommst** du mit?"),
-    O("Bilde die Ja/Nein-Frage.", ["Wohnst", "du", "in Berlin"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Wohnst** du in Berlin?"),
-    O("Bilde die Ja/Nein-Frage.", ["Kannst", "du", "mir", "helfen"], 0, "Ja/Nein-Frage: Modalverb an **Position 1**, Infinitiv ans Ende – **Kannst** du mir helfen?"),
+    O("Satz beginnt mit „Morgen …” — ordne die Bausteine.", ["gehe", "ich", "ins Kino"], 0, "Nach einem vorangestellten Teil steht das konjugierte Verb an **Position 2**.", 2, "Ortsangabe (wohin)", ["ins Theater", "ins Café", "in die Stadt", "zur Arbeit"]),
+    O("Satz beginnt mit „Am Montag …” — ordne die Bausteine.", ["fährt", "er", "nach Berlin"], 0, "Verb an **Position 2** nach dem Satzanfang.", 2, "Zielort (wohin)", ["nach Hamburg", "nach München", "nach Köln", "ans Meer"]),
+    O("Satz beginnt mit „Heute …” — ordne die Bausteine.", ["ist", "das Wetter", "schön"], 0, "Verb an **Position 2**.", 2, "prädikatives Adjektiv", ["mild", "kalt", "trüb", "herrlich"]),
+    O("Satz beginnt mit „Am Abend …” — ordne die Bausteine.", ["geht", "er", "spazieren"], 0, "Verb an **Position 2**.", 2, "Aktivität (Infinitiv)", ["joggen", "einkaufen", "schwimmen", "essen"]),
+    O("Satz beginnt mit „Morgens …” — ordne die Bausteine.", ["trinke", "ich", "Kaffee"], 0, "Verb an **Position 2**.", 2, "Getränk (Akkusativ)", ["Tee", "Saft", "Kakao", "Wasser"]),
+    O("Satz beginnt mit „Am Wochenende …” — ordne die Bausteine.", ["spielt", "sie", "Tennis"], 0, "Verb an **Position 2**.", 2, "Sportart oder Spiel", ["Fußball", "Klavier", "Schach", "Gitarre"]),
+    O("Bilde die Ja/Nein-Frage.", ["Hast", "du", "Zeit"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Akkusativobjekt ohne Artikel", ["Hunger", "Durst", "Lust", "Angst"]),
+    O("Bilde die Ja/Nein-Frage.", ["Kommst", "du", "mit"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Ergänzung (Zeit/Art)", ["heute", "morgen", "auch", "allein"]),
+    O("Bilde die Ja/Nein-Frage.", ["Wohnst", "du", "in Berlin"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Ort (wo)", ["in Hamburg", "in München", "hier", "in der Stadt"]),
+    O("Bilde die Ja/Nein-Frage.", ["Kannst", "du", "mir", "helfen"], 0, "Ja/Nein-Frage: Modalverb an **Position 1**, Infinitiv am Ende.", 3, "Infinitiv mit Dativ „mir“", ["antworten", "zuhören", "glauben", "danken"]),
   ],
 };
 
@@ -859,14 +868,14 @@ const SUBORDINATE_MODALS: DrillSet = {
   key: "subordinate-modals", unitSlug: "subordinate-modals", title: "Modals in subordinate clauses",
   items: [],
   orderItems: [
-    O("Ergänze: „Ich glaube, dass …”", ["er", "heute", "arbeiten", "muss"], 3, "Nebensatz mit Modalverb: Infinitiv + Modalverb ans **Ende** – …, dass er heute arbeiten **muss**."),
-    O("Ergänze: „Ich weiß, dass …”", ["sie", "gut", "schwimmen", "kann"], 3, "Infinitiv + Modalverb am **Ende** – …, dass sie gut schwimmen **kann**."),
-    O("Ergänze: „Er sagt, dass …”", ["er", "nach Hause", "gehen", "will"], 3, "Verbcluster am **Ende** – …, dass er nach Hause gehen **will**."),
-    O("Ergänze: „Sie fragt, ob …”", ["sie", "rauchen", "darf"], 2, "Infinitiv + Modalverb am **Ende** – …, ob sie rauchen **darf**."),
-    O("Ergänze: „Ich frage, ob …”", ["du", "kommen", "kannst"], 2, "Verbcluster am **Ende** – …, ob du kommen **kannst**."),
-    O("Ergänze: „Ich hoffe, dass …”", ["du", "bleiben", "darfst"], 2, "Verbcluster am **Ende** – …, dass du bleiben **darfst**."),
-    O("Ergänze: „Ich weiß, dass …”", ["er", "nicht", "kochen", "kann"], 3, "Verbcluster am **Ende** – …, dass er nicht kochen **kann**."),
-    O("Ergänze: „Es ist schade, dass …”", ["sie", "gehen", "muss"], 2, "Verbcluster am **Ende** – …, dass sie gehen **muss**."),
+    O("Ergänze: „Ich glaube, dass …”", ["er", "heute", "arbeiten", "muss"], 3, "Nebensatz mit Modalverb: Infinitiv + finites Modalverb am **Ende**.", 2, "Infinitiv", ["lernen", "warten", "putzen", "üben"]),
+    O("Ergänze: „Ich weiß, dass …”", ["sie", "gut", "schwimmen", "kann"], 3, "Infinitiv + finites Modalverb am **Ende**.", 2, "Infinitiv", ["tanzen", "singen", "kochen", "zeichnen"]),
+    O("Ergänze: „Er sagt, dass …”", ["er", "nach Hause", "gehen", "will"], 3, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 2, "Infinitiv (Bewegung)", ["fahren", "laufen", "kommen", "reisen"]),
+    O("Ergänze: „Sie fragt, ob …”", ["sie", "rauchen", "darf"], 2, "Infinitiv + finites Modalverb am **Ende**.", 1, "Infinitiv", ["bleiben", "mitkommen", "gehen", "helfen"]),
+    O("Ergänze: „Ich frage, ob …”", ["du", "kommen", "kannst"], 2, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 1, "Infinitiv", ["helfen", "warten", "bleiben", "fahren"]),
+    O("Ergänze: „Ich hoffe, dass …”", ["du", "bleiben", "darfst"], 2, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 1, "Infinitiv", ["mitkommen", "gehen", "spielen", "fernsehen"]),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "nicht", "kochen", "kann"], 3, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 2, "Infinitiv", ["schwimmen", "tanzen", "singen", "fahren"]),
+    O("Ergänze: „Es ist schade, dass …”", ["sie", "gehen", "muss"], 2, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 1, "Infinitiv", ["arbeiten", "warten", "umziehen", "aufstehen"]),
   ],
 };
 
@@ -1225,12 +1234,12 @@ const STRUCT_A1: DrillSet = {
   title: "Verb first in a yes/no question",
   items: [],
   orderItems: [
-    O("Bilde die Ja/Nein-Frage.", ["Spielst", "du", "Fußball"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Spielst** du Fußball?"),
-    O("Bilde die Ja/Nein-Frage.", ["Trinkst", "du", "Kaffee"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Trinkst** du Kaffee?"),
-    O("Bilde die Ja/Nein-Frage.", ["Kommst", "du", "mit"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Kommst** du mit?"),
-    O("Bilde die Ja/Nein-Frage.", ["Spielt", "er", "Fußball"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Spielt** er Fußball?"),
-    O("Bilde die Ja/Nein-Frage.", ["Kommt", "ihr", "morgen"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Kommt** ihr morgen?"),
-    O("Bilde die Ja/Nein-Frage.", ["Trinkt", "ihr", "Tee"], 0, "Ja/Nein-Frage: Verb an **Position 1** – **Trinkt** ihr Tee?"),
+    O("Bilde die Ja/Nein-Frage.", ["Spielst", "du", "Fußball"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Sportart oder Spiel", ["Tennis", "Klavier", "Karten", "Schach"]),
+    O("Bilde die Ja/Nein-Frage.", ["Trinkst", "du", "Kaffee"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Getränk", ["Tee", "Saft", "Bier", "Wasser"]),
+    O("Bilde die Ja/Nein-Frage.", ["Kommst", "du", "mit"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Ergänzung (Zeit/Art)", ["heute", "morgen", "auch", "allein"]),
+    O("Bilde die Ja/Nein-Frage.", ["Spielt", "er", "Fußball"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Sportart oder Spiel", ["Tennis", "Gitarre", "Schach", "Golf"]),
+    O("Bilde die Ja/Nein-Frage.", ["Kommt", "ihr", "morgen"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Zeitangabe", ["heute", "später", "bald", "mit"]),
+    O("Bilde die Ja/Nein-Frage.", ["Trinkt", "ihr", "Tee"], 0, "Ja/Nein-Frage: Verb an **Position 1**.", 2, "Getränk", ["Kaffee", "Saft", "Wein", "Cola"]),
   ],
 };
 
@@ -1240,12 +1249,12 @@ const STRUCT_A2: DrillSet = {
   title: "Verb to the end (sub-clause)",
   items: [],
   orderItems: [
-    O("Ergänze: „Ich glaube, dass …”", ["er", "Recht", "hat"], 2, "Nebensatz: Verb ans **Ende** – …, dass er Recht **hat**."),
-    O("Ergänze: „Ich weiß, dass …”", ["er", "müde", "ist"], 2, "Nebensatz: Verb ans **Ende** – …, dass er müde **ist**."),
-    O("Ergänze: „Ich bleibe, weil …”", ["ich", "krank", "bin"], 2, "weil-Satz: Verb ans **Ende** – …, weil ich krank **bin**."),
-    O("Ergänze: „Ich hoffe, dass …”", ["er", "morgen", "kommt"], 2, "Nebensatz: Verb ans **Ende** – …, dass er morgen **kommt**."),
-    O("Ergänze: „Sie fragt, ob …”", ["er", "heute", "kommt"], 2, "ob-Satz: Verb ans **Ende** – …, ob er heute **kommt**."),
-    O("Ergänze: „Ich weiß, dass …”", ["er", "viel", "arbeitet"], 2, "Nebensatz: Verb ans **Ende** – …, dass er viel **arbeitet**."),
+    O("Ergänze: „Ich glaube, dass …”", ["er", "Recht", "hat"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "Akkusativobjekt", ["Zeit", "Hunger", "Angst", "Glück"]),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "müde", "ist"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "prädikatives Adjektiv", ["krank", "glücklich", "nervös", "pünktlich"]),
+    O("Ergänze: „Ich bleibe, weil …”", ["ich", "krank", "bin"], 2, "weil-Satz: das finite Verb steht am **Ende**.", 1, "prädikatives Adjektiv", ["müde", "beschäftigt", "verreist", "erkältet"]),
+    O("Ergänze: „Ich hoffe, dass …”", ["er", "morgen", "kommt"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "Zeitangabe", ["heute", "bald", "später", "pünktlich"]),
+    O("Ergänze: „Sie fragt, ob …”", ["er", "heute", "kommt"], 2, "ob-Satz: das finite Verb steht am **Ende**.", 1, "Zeitangabe", ["morgen", "bald", "wirklich", "allein"]),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "viel", "arbeitet"], 2, "Nebensatz: das finite Verb steht am **Ende**.", 1, "Adverb", ["hart", "wenig", "gern", "nachts"]),
   ],
 };
 
@@ -1255,12 +1264,12 @@ const STRUCT_B1: DrillSet = {
   title: "Verb cluster at the end",
   items: [],
   orderItems: [
-    O("Ergänze: „Er sagt, dass …”", ["er", "nicht", "kommen", "kann"], 3, "Verbcluster am **Ende**: Infinitiv + Modalverb – …, dass er nicht kommen **kann**."),
-    O("Ergänze: „Ich weiß, dass …”", ["er", "gut", "schwimmen", "kann"], 3, "Verbcluster am **Ende** – …, dass er gut schwimmen **kann**."),
-    O("Ergänze: „Ich glaube, dass …”", ["er", "das Auto", "verkaufen", "will"], 3, "Verbcluster am **Ende** – …, dass er das Auto verkaufen **will**."),
-    O("Ergänze: „Ich weiß, dass …”", ["er", "heute", "arbeiten", "muss"], 3, "Verbcluster am **Ende** – …, dass er heute arbeiten **muss**."),
-    O("Ergänze: „Ich weiß nicht, wann …”", ["der Zug", "ankommt"], 1, "Indirekte Frage → Verb ans **Ende** – …, wann der Zug **ankommt**."),
-    O("Ergänze: „Ich weiß nicht, wo …”", ["er", "genau", "wohnt"], 2, "Indirekte Frage → Verb ans **Ende** – …, wo er genau **wohnt**."),
+    O("Ergänze: „Er sagt, dass …”", ["er", "nicht", "kommen", "kann"], 3, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 2, "Infinitiv", ["schlafen", "helfen", "warten", "bleiben"]),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "gut", "schwimmen", "kann"], 3, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 2, "Infinitiv", ["tanzen", "kochen", "singen", "zeichnen"]),
+    O("Ergänze: „Ich glaube, dass …”", ["er", "das Auto", "verkaufen", "will"], 3, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 2, "Infinitiv (passt zu „das Auto“)", ["reparieren", "waschen", "kaufen", "behalten"]),
+    O("Ergänze: „Ich weiß, dass …”", ["er", "heute", "arbeiten", "muss"], 3, "Verbcluster am **Ende**: Infinitiv vor dem Modalverb.", 2, "Infinitiv", ["lernen", "üben", "putzen", "warten"]),
+    O("Ergänze: „Ich weiß nicht, wann …”", ["der Zug", "ankommt"], 1, "Indirekte Frage: das finite Verb steht am **Ende**.", 0, "Subjekt (3. Person Singular)", ["der Bus", "die Bahn", "das Flugzeug", "der Chef"]),
+    O("Ergänze: „Ich weiß nicht, wo …”", ["er", "genau", "wohnt"], 2, "Indirekte Frage: das finite Verb steht am **Ende**.", 1, "Adverb", ["jetzt", "wirklich", "allein", "günstig"]),
   ],
 };
 
@@ -1270,12 +1279,12 @@ const STRUCT_B2: DrillSet = {
   title: "Where does the verb go after the connector?",
   items: [],
   orderItems: [
-    O("Ergänze: „Es ist spät, deshalb …”", ["gehe", "ich", "jetzt"], 0, "**deshalb** steht auf Position 1 → Verb folgt direkt (Inversion): …, deshalb **gehe** ich jetzt."),
-    O("Ergänze: „Ich bin müde, deshalb …”", ["bleibe", "ich", "zu Hause"], 0, "**deshalb** → Inversion, Verb direkt danach: …, deshalb **bleibe** ich zu Hause."),
-    O("Ergänze: „Ich bleibe zu Hause, weil …”", ["ich", "müde", "bin"], 2, "**weil** schickt das Verb ans **Ende** – …, weil ich müde **bin**."),
-    O("Ergänze: „Ich gehe joggen, obwohl …”", ["ich", "keine Zeit", "habe"], 2, "**obwohl** schickt das Verb ans **Ende** – …, obwohl ich keine Zeit **habe**."),
-    O("Ergänze: „Ich weiß, dass …”", ["ich", "Recht", "habe"], 2, "**dass** schickt das Verb ans **Ende** – …, dass ich Recht **habe**."),
-    O("Ergänze: „Sie kommt nicht, weil …”", ["sie", "krank", "ist"], 2, "**weil** schickt das Verb ans **Ende** – …, weil sie krank **ist**."),
+    O("Ergänze: „Es ist spät, deshalb …”", ["gehe", "ich", "jetzt"], 0, "**deshalb** steht auf Position 1 → das Verb folgt direkt (Inversion).", 2, "Zeit-/Ortsangabe", ["sofort", "nach Hause", "gleich", "schlafen"]),
+    O("Ergänze: „Ich bin müde, deshalb …”", ["bleibe", "ich", "zu Hause"], 0, "**deshalb** → Inversion: das Verb folgt direkt.", 2, "Ort oder Zustand", ["im Bett", "hier", "wach", "ruhig"]),
+    O("Ergänze: „Ich bleibe zu Hause, weil …”", ["ich", "müde", "bin"], 2, "**weil** schickt das finite Verb ans **Ende**.", 1, "prädikatives Adjektiv", ["krank", "beschäftigt", "erschöpft", "allein"]),
+    O("Ergänze: „Ich gehe joggen, obwohl …”", ["ich", "keine Zeit", "habe"], 2, "**obwohl** schickt das finite Verb ans **Ende**.", 1, "verneintes Akkusativobjekt", ["keine Lust", "kein Geld", "keinen Urlaub", "keine Kraft"]),
+    O("Ergänze: „Ich weiß, dass …”", ["ich", "Recht", "habe"], 2, "**dass** schickt das finite Verb ans **Ende**.", 1, "Akkusativobjekt", ["Zeit", "Hunger", "Glück", "Angst"]),
+    O("Ergänze: „Sie kommt nicht, weil …”", ["sie", "krank", "ist"], 2, "**weil** schickt das finite Verb ans **Ende**.", 1, "prädikatives Adjektiv", ["müde", "verreist", "beschäftigt", "unterwegs"]),
   ],
 };
 
@@ -1411,7 +1420,13 @@ export function generateDrill(set: DrillSet, count: number): Exercise[] {
 // Wiederholen) und baut daraus `order`-Aufgaben. Die Bausteine werden als
 // Angebot übergeben – die Order-Komponente mischt sie selbst je Aufgabe, der
 // Schüler ordnet sie. Geprüft wird gegen `order` (die eine richtige Folge).
-function generateOrderDrill(set: DrillSet, count: number): Exercise[] {
+//
+// Objekt-Tausch: Erscheint dieselbe Vorlage in einer Runde mehrfach, wird sie
+// beim ERSTEN Mal im Original gezeigt, ab dem WIEDERHOLEN mit getauschtem Objekt
+// (objSlot). Die Reihenfolge – und damit die Antwort – bleibt unberührt, weil
+// nur EIN Baustein an fester Position ersetzt wird. `extra` (optional) liefert
+// zusätzliche, KI-generierte Objekte je Vorlagen-Index.
+export function generateOrderDrill(set: DrillSet, count: number, extra?: Map<number, string[]>): Exercise[] {
   const items = set.orderItems!;
   const base = items.map((_, i) => i);
   const sh = () => { for (let i = base.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [base[i], base[j]] = [base[j], base[i]]; } };
@@ -1429,17 +1444,28 @@ function generateOrderDrill(set: DrillSet, count: number): Exercise[] {
     idxs.push(base[i++]);
   }
 
+  const emit = new Array(items.length).fill(0); // wie oft eine Vorlage schon kam
   return idxs.map((it, idx) => {
     const item = items[it];
+    const n = emit[it]++;
+    // Erst-Original, danach rotierend ein anderes Objekt (Start-Objekte + KI).
+    let order = item.order;
+    if (n > 0 && item.objSlot != null) {
+      const alts = [...(item.objects ?? []), ...(extra?.get(it) ?? [])].filter((o) => o && o !== item.order[item.objSlot!]);
+      if (alts.length > 0) {
+        const obj = alts[(n - 1) % alts.length];
+        order = item.order.map((t, k) => (k === item.objSlot ? obj : t));
+      }
+    }
     return {
       id: `drill-${set.key}-${idx}`,
       kind: "order" as const,
       prompt: item.prompt,
       options: [],
-      tokens: [...item.order],
+      tokens: [...order],
       correct: -1,
       answers: [],
-      order: item.order,
+      order,
       verb: item.verb,
       explain: item.explain,
       hint: "",
