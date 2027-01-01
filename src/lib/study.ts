@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase/client";
 import { getCards, getCardsByIds, getAllCards, getAllCardRefs } from "@/lib/cards";
 import { getDecks } from "@/lib/decks";
 import { getAccess, canAccessVocabLevel } from "@/lib/access";
-import { newState, schedule } from "@/lib/srs";
-import type { Card, CardState, Rating } from "@/lib/types";
+import { inferPhase, newState, schedule } from "@/lib/srs";
+import type { Card, CardPhase, CardState, Rating } from "@/lib/types";
+
+const PHASES: CardPhase[] = ["new", "learning", "review", "relearning"];
 
 export type StudyItem = { card: Card; state: CardState };
 
@@ -26,7 +28,12 @@ function stateFromRow(cardId: string, r: Record<string, unknown> | undefined): C
   // Stabilität aus dem bisherigen Intervall geschätzt (Schwierigkeit neutral).
   const stability = r.stability != null ? Number(r.stability) : interval > 0 ? interval : 0;
   const difficulty = r.difficulty != null ? Number(r.difficulty) : interval > 0 ? 5 : 0;
+  const repetitions = Number(r.repetitions ?? 0);
+  const lastReviewedAt = (r.last_reviewed_at as string) ?? null;
+  const stored = r.state as CardPhase | null | undefined;
   return {
+    state: stored && PHASES.includes(stored) ? stored : inferPhase(repetitions, lastReviewedAt),
+    repsTotal: Number(r.reps_total ?? 0),
     cardId,
     ease: Number(r.ease ?? 2.5),
     intervalDays: interval,
@@ -110,23 +117,42 @@ export async function reviewCard(state: CardState, rating: Rating): Promise<Card
     due_at: next.dueAt,
     last_reviewed_at: next.lastReviewedAt,
   };
-  // Mit FSRS-Feldern speichern; falls die Spalten (noch) fehlen (Migration
-  // add-fsrs.sql noch nicht ausgeführt), ohne sie erneut versuchen.
-  const { error } = await supabase.from("fc_card_states").upsert(
-    { ...base, stability: next.stability, difficulty: next.difficulty },
-    { onConflict: "user_id,card_id" },
-  );
-  if (error) {
-    await supabase.from("fc_card_states").upsert(base, { onConflict: "user_id,card_id" });
+  // Mit FSRS-Feldern speichern. Fehlen Spalten (Migrationen add-fsrs.sql bzw.
+  // app-foundation.sql noch nicht ausgeführt), schrittweise ohne sie erneut versuchen.
+  const fsrs = { stability: next.stability, difficulty: next.difficulty };
+  const phase = { state: next.state, reps_total: next.repsTotal };
+  const attempts = [{ ...base, ...fsrs, ...phase }, { ...base, ...fsrs }, base];
+  for (const row of attempts) {
+    const { error } = await supabase.from("fc_card_states").upsert(row, { onConflict: "user_id,card_id" });
+    if (!error) break;
+    // Nur bei fehlender Spalte abspecken – sonst (Netz, RLS) nicht still ohne Status speichern.
+    if (error.code !== "PGRST204" && error.code !== "42703") break;
   }
 
-  await supabase.from("fc_review_log").insert({
+  const log = {
     user_id: user.id,
     card_id: state.cardId,
     rating,
     prev_interval: state.intervalDays,
     new_interval: next.intervalDays,
+  };
+  const elapsed = state.lastReviewedAt
+    ? Math.max(0, (Date.now() - new Date(state.lastReviewedAt).getTime()) / 86400000)
+    : null;
+  const { error: logError } = await supabase.from("fc_review_log").insert({
+    ...log,
+    state_before: state.state,
+    elapsed_days: elapsed,
+    scheduled_days: next.intervalDays,
+    client: "web",
   });
+  if (logError) await supabase.from("fc_review_log").insert(log);
+
+  // Streak serverseitig mitführen (für Fritz in der App); best effort.
+  void supabase.rpc("record_activity", { p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).then(
+    () => undefined,
+    () => undefined,
+  );
 
   return next;
 }

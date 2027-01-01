@@ -9,7 +9,11 @@
 // Effizienter als das alte SM-2 (weniger Wiederholungen bei gleicher Merkleistung).
 // ============================================================================
 
-import type { CardState, Rating } from "@/lib/types";
+// WICHTIG: Diese Datei ist reines TypeScript ohne Web-Abhängigkeiten und wird
+// 1:1 auch von der Fritz-App (React Native) genutzt. Beide schreiben in
+// dieselbe Tabelle fc_card_states – Änderungen am Algorithmus daher immer in
+// BEIDEN Projekten gleichzeitig ausrollen.
+import type { CardPhase, CardState, Rating } from "@/lib/types";
 
 // ---- Stellschrauben --------------------------------------------------------
 export const SRS = {
@@ -42,7 +46,23 @@ export function newState(cardId: string): CardState {
     dueAt: new Date().toISOString(),
     lastReviewedAt: null,
     flagged: false,
+    state: "new",
+    repsTotal: 0,
   };
+}
+
+// FSRS-Phase nach einer Bewertung:
+//   neu/lernend + Again → learning     review/relearning + Again → relearning
+//   alles andere (Hard/Good/Easy)      → review
+export function nextPhase(prev: CardPhase, rating: Rating): CardPhase {
+  if (rating === "again") return prev === "review" || prev === "relearning" ? "relearning" : "learning";
+  return "review";
+}
+
+// Phase für alte Zeilen ohne gespeicherten Status ableiten.
+export function inferPhase(repetitions: number, lastReviewedAt: string | null): CardPhase {
+  if (repetitions >= 1) return "review";
+  return lastReviewedAt ? "learning" : "new";
 }
 
 function addMinutes(date: Date, minutes: number): Date {
@@ -127,6 +147,8 @@ export function schedule(state: CardState, rating: Rating, now: Date = new Date(
     lapses,
     dueAt: dueAt.toISOString(),
     lastReviewedAt: now.toISOString(),
+    state: nextPhase(state.state, rating),
+    repsTotal: (state.repsTotal ?? 0) + 1,
   };
 }
 
