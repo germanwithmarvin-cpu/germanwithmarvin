@@ -38,6 +38,7 @@ export const B1_COPY = {
     resultBelowB1: "You are not at B1 yet. That is normal — the right practice closes the gap fast.",
     resultCourseCta: "See the B1 exam prep course",
     resultTrialLessonCta: "Join a free live trial lesson",
+    resultWhatsappCta: "Chat with Marvin on WhatsApp",
   },
 
   // ---- /b1-test : kurzer B1-Einstufungs-Check (Ad-Landing, geringe Hürde) -----
